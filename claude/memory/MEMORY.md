@@ -16,3 +16,4 @@
 - [agent 403 直接重试](agent-403-retry.md) — 后台 agent 报 403 authentication_failed 就 SendMessage 续跑，多试几次，不叫用户 /login
 - [Qwen3-TTS on vllm-dope](qwen3-tts-vllm-dope.md) — 11-26 npu3 真板跑通 RTF 4.8；分支 tremble_qwen3tts（已推 gitea 独立分支 6b86554）；环境 npu3 /tmp/tremble-qwen3tts
 - [AMD 9070 + ROCm/ATOM](amd-9070-atom-task.md) — 11-26 支线：两张 RX 9070 让 ATOM 适配模型；RDNA4 实验支持只有 Qwen3-8B-FP8，选型与已知缺口
+- [work-notes 私有仓库](work-notes-github.md) — 11-27 换电脑：笔记/技能/记忆/未推分支 bundle 在 github chuanbowang2026/work-notes（私有）；Gitea 恢复后待推回公司仓库
