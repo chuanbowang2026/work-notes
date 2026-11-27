@@ -1,0 +1,18 @@
+fix(driver): 一波请求在调度暂停时加齐，多请求预填不再随进程快慢变
+
+J1（npu5，L4 真权重 TP16）同配置几遍批 2/4/8 的 token 不同。查下来不是缓冲没初始化或写序竞态：
+多进程引擎的核心在另一个进程里自己跑循环，驱动逐条 add_request，第一条一到核心就排一步。哪几条先到看两个进程谁快，
+于是有的遍整批一起预填（首步 2/4 条），有的遍先单独预填 1～3 条、下一步它们的第一个解码与其余的预填排在同一步。
+同一步里有预填，这一步就按总行数走预填那几档（FP8 线性 kmj W8A16、行数不在 1/2/4/8 时），纯解码步走 w8（W8A8），
+先到那几条的第一个解码 token 就与整批一起预填时不同。J1 四遍逐批的首步条数与 token 差异一一对上
+（导出那遍批 2/4 首步 2/4 条、另三遍 1 条；批 8 摘要开的两遍首步 1 条、关的两遍 3 条，差的正是第 1、2 条）。
+
+- full_stack_driver.add_paused：vLLM sleep(level=0, mode="keep") 停调度、加齐、wake_up(["scheduling"]) 放出来；
+  加到一半出错也恢复调度。batch_invariance.submit_wave 原来就这样做（11-05 板上批 8 拆成两步），改为共用它。
+- full_stack_driver 各情形的每一波、model_regression/drive 的几条提示都改用 add_paused。
+- 假引擎补 sleep / wake_up 并记次序；测试核一波在暂停时加齐、两波各暂停一次、出错也恢复。
+
+怎么验的：tests/test_full_stack_driver*.py、test_batch_invariance.py、test_full_stack_stop.py、
+test_model_regression_engine.py 601 过；假后端与 npu5 真板对拍见 doc/进展.md 11-26。
+
+Feature: 多请求预填可复现

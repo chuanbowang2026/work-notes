@@ -1,0 +1,11 @@
+import re
+p = "vllm_dope/fp8_weights.py"; s = open(p).read()
+s = s.replace("缺省先 w8 再 kmj，都不收照旧 FlagGems。", "缺省只用 kmj（与 FlagGems 逐位、TP16 已对拍）；w8 要显式给开关（单芯粒与 TP16 的逐位对拍还没过），都不收照旧 FlagGems。")
+s = s.replace("不设时取原生件收的第一种（w8、kmj），都不收照旧 FlagGems。", "不设时用 kmj（w8 的单芯粒与 TP16 逐位对拍还没过，先要显式给），不收照旧 FlagGems。")
+s = s.replace('for layout in (want,) if want else ("w8", "kmj"):', 'for layout in (want,) if want else ("kmj",):')
+open(p, "w").write(s)
+t = "tests/test_tensor_parallel_blocks.py"; s = open(t).read()
+s = s.replace("缺省先 w8、再 kmj，都不收照旧 FlagGems", "缺省用 kmj（w8 要显式给），不收照旧 FlagGems")
+s = s.replace('    assert tp.fp8_native_layout(4096, [1280, 1280]) == "w8"\n', '    assert tp.fp8_native_layout(4096, [1280, 1280]) == "kmj"\n')
+open(t, "w").write(s)
+print("ok")

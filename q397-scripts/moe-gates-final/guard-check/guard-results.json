@@ -1,0 +1,675 @@
+{
+ "core": {
+  "version": "0.0.1",
+  "core_commit": "66c683c2765302a68fadc5d961d81a43ac7aa71a",
+  "dort_commit": "3fac103f369083a234455621d210f6be04e93430",
+  "dort_linked": false
+ },
+ "results": [
+  {
+   "id": "moe_align_e128_t256/full_t256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e128_t256/padded_t243",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e128_t256/hot_t240",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e128_t256/top_t256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e128_t64/full_t64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e128_t64/padded_t51",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e128_t64/hot_t48",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e128_t64/top_t64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e16_t32/full_t32",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e16_t32/padded_t19",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e16_t32/hot_t16",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e16_t32/top_t32",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e32_t256/full_t256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e32_t256/padded_t243",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e32_t256/hot_t240",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e32_t256/top_t256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e32_t64/full_t64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e32_t64/padded_t51",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e32_t64/hot_t48",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_align_e32_t64/top_t64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_comb_h2048_k8/clamp_t16_p48",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_comb_h256_k10/clamp_special_t32_p64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_comb_h256_k10/one_group_t16_p48",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_comb_h512_k8/clamp_special_t32_p64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_comb_h512_k8/one_group_t16_p48",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r16_t8_k256/two_e16_h768",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r16_t8_k768/two_e16_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t10_k1024/two_e8_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t10_k1024_n256/edge_e16_h256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t10_k1024_n256/clamp_e16_h256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t8_k256/uniform_e16_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t8_k256/edge_e16_h768",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t8_k256/clamp_e16_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t8_k256/dup_e8_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t8_k768/two_e8_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r1_t8_k768/dup_e4_h2048",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r2_t10_k1024/two_e8_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r2_t10_k1024_n256/uniform_e32_h256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r2_t8_k768/two_e16_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r4_t10_k1024/two_e8_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r4_t10_k1024_n256/two_e16_h256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r4_t8_k256/two_e16_h768",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r4_t8_k256/uniform_e64_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r4_t8_k768/two_e16_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r8_t10_k1024/two_e8_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r8_t10_k1024_n256/two_e16_h256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dn_r8_t8_k768/two_e16_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dnp_k1024/zero_trip_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dnp_k1024_n256/zero_trip_h256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dnp_k256/zero_trip_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dnp_k256/odd_cols_h768",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_dnp_k768/zero_trip_h512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r16_t8_k2048/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r16_t8_k512/two_e16_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t10_k4096/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t10_k4096_i64/edge_e16_i64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t10_k4096_i64/clamp_e16_i64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t8_k2048/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t8_k2048/dup_e4_i768",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t8_k512/uniform_e16_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t8_k512/edge_e16_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t8_k512/clamp_e16_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r1_t8_k512/dup_e8_i512",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r2_t10_k4096/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r2_t10_k4096_i64/uniform_e32_i64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r2_t8_k2048/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r4_t10_k4096/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r4_t10_k4096_i64/two_e16_i64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r4_t8_k2048/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r4_t8_k512/two_e16_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r4_t8_k512/uniform_e64_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r8_t10_k4096/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r8_t10_k4096_i64/two_e16_i64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gu_r8_t8_k2048/two_e8_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gup_k2048/zero_trip_clamp_t5_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gup_k4096/zero_trip_clamp_t5_i128",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gup_k4096_i64/zero_trip_clamp_t20_i64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gup_k4096_i64/odd_experts_t7_i64",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gup_k512/zero_trip_clamp_t20_i256",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_gup_k512/one_core_t7_i128",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e128_k8/ties_t2_ls128_r1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e128_k8/special_t17_ls160_r0",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e128_k8/normal_t33_ls128_r1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e32_k10/normal_t1_ls32_r1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e32_k10/ties_t3_ls64_r0",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e32_k10/special_t16_ls32_r1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e32_k10/normal_t47_ls32_r0",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e32_k8/normal_t1_ls32_r1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e32_k8/ties_t3_ls64_r0",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e32_k8/special_t16_ls32_r1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e32_k8/normal_t47_ls32_r0",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e512_k10/normal_t1_ls512_r1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e512_k10/ties_t3_ls512_r0",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e512_k10/special_t17_ls544_r1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "moe_route_sm_e512_k10/normal_t47_ls512_r0",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  }
+ ]
+}

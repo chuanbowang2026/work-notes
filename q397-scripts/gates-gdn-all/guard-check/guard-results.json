@@ -1,0 +1,248 @@
+{
+ "core": {
+  "version": "0.0.1",
+  "core_commit": "66c683c2765302a68fadc5d961d81a43ac7aa71a",
+  "dort_commit": "3fac103f369083a234455621d210f6be04e93430",
+  "dort_linked": false
+ },
+ "results": [
+  {
+   "id": "gdn_attn_gate_h2/t1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_attn_gate_h2/t3",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_attn_gate_h4/t1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_attn_gate_h4/t3",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_dec_c1536/t1_slot1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_dec_c1536/t5_nulls",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_dec_c1536/t3_clamp_shared",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_dec_c768/t1_slot1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_dec_c768/t5_nulls",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_dec_c768/t3_clamp_shared",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_pf_c1536/s1_fresh",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_pf_c1536/s3_mixed",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_pf_c1536/s2_null",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_pf_c768/s1_fresh",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_pf_c768/s3_mixed",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_conv_pf_c768/s2_null",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_gnorm_hv4/t1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_gnorm_hv4/t2_small",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_gnorm_hv4/t5",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_gnorm_hv8/t1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_gnorm_hv8/t2_small",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_gnorm_hv8/t5",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_dec_hv4_hk1/t1_slot1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_dec_hv4_hk1/t5_nulls",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_dec_hv4_hk1/t3_clamp_shared",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_dec_hv8_hk2/t1_slot1",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_dec_hv8_hk2/t5_nulls",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_dec_hv8_hk2/t3_clamp_shared",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_pf_hv4_hk1/s1_fresh",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_pf_hv4_hk1/s3_mixed",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_pf_hv4_hk1/s2_null",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_pf_hv8_hk2/s1_fresh",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_pf_hv8_hk2/s3_mixed",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  },
+  {
+   "id": "gdn_rec_pf_hv8_hk2/s2_null",
+   "ok": true,
+   "stage": "done",
+   "code": null,
+   "detail": ""
+  }
+ ]
+}

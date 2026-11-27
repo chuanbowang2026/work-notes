@@ -1,0 +1,53 @@
+From 7779e356366268ab7a44c70077e7c6952e803c35 Mon Sep 17 00:00:00 2001
+From: chuanbo wang <tremble@dopamine.ai>
+Date: Mon, 9 Nov 2026 19:16:10 +0800
+Subject: [PATCH] =?UTF-8?q?feat:=20bf16=20fma=20=E6=94=B6=E6=AF=8F?=
+ =?UTF-8?q?=E4=B8=AA=2016x16=20=E5=9D=97=E5=90=84=E8=87=AA=E7=9A=84?=
+ =?UTF-8?q?=E8=A1=8C=E6=A0=87=E9=87=8F=EF=BC=88=E5=8F=8D=E9=87=8F=E5=8C=96?=
+ =?UTF-8?q?=E6=AF=8F=2032=20=E4=B8=AA=20K=20=E4=B8=80=E7=BB=84=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Feature: llama-dope 低比特权重
+---
+ crates/calt/src/pass/calvx_to_calt.rs | 16 +++++++++++-----
+ 1 file changed, 11 insertions(+), 5 deletions(-)
+
+diff --git a/crates/calt/src/pass/calvx_to_calt.rs b/crates/calt/src/pass/calvx_to_calt.rs
+index 521f819c..504bdacb 100644
+--- a/crates/calt/src/pass/calvx_to_calt.rs
++++ b/crates/calt/src/pass/calvx_to_calt.rs
+@@ -4519,10 +4519,16 @@ impl<'a> Lower<'_, 'a> {
+         }
+         let fits = |ftile: ValueId, want: &[i64]| self.cache(ftile).is_ok_and(|ftile| ftile.element == target.element && ftile.shape == want);
+         let per_row = rank >= 3 && target.shape[rank - 2..] == [16, 16] && fits(second, &col) && fits(addend, &col);
+-        if rank < 2 || self.cache(first)? != *target || !(per_row || fits(second, &row) && fits(addend, &row)) {
+-            return Err(format!("bf16 的 vec.fma 这一版只收反量化那两形：a {:?}、b / c {row:?}（按列）或 {col:?}（按行，a 末两维 16 × 16）", target.shape));
+-        }
+-        let small = if per_row { &col } else { &row };
++        // 行标量的另一形：second / addend [r, …, 16, 1] 保留 a 除末维外的所有维——每个 16 × 16 块各有自己的 16 个行标量。
++        // 前面几维并成组，就是 [r·…, 16, 16] 上的行标量形（同一条 v.ma）
++        let mut blocks = target.shape[..rank - 1].to_vec();
++        blocks.push(1);
++        let per_block = rank >= 4 && target.shape[rank - 2..] == [16, 16] && fits(second, &blocks) && fits(addend, &blocks);
++        if rank < 2 || self.cache(first)? != *target || !(per_row || per_block || fits(second, &row) && fits(addend, &row)) {
++            return Err(format!("bf16 的 vec.fma 这一版只收反量化那三形：a {:?}、b / c {row:?}（按列）、{col:?}（按行，a 末两维 16 × 16）或 {blocks:?}（每块各自的行）", target.shape));
++        }
++        let small = if per_block { &blocks } else if per_row { &col } else { &row };
++        let (groups, inner) = if per_block { (target.shape[..rank - 2].elements(), 16) } else { (groups, inner) };
+         let (dtile, ftile, stile, atile) = (self.value(dst)?, self.value(first)?, self.value(second)?, self.value(addend)?);
+         for tile in [dtile, ftile, stile, atile] {
+             let shape = if tile == stile || tile == atile { small } else { &target.shape };
+@@ -4534,7 +4540,7 @@ impl<'a> Lower<'_, 'a> {
+         let zeros = vec![0; rank];
+         let [d3, x3] = [dtile, ftile].map(|tile| self.view_of(tile, &zeros, &shape3, &[inner * cols, cols, 1]));
+         let (d3, x3) = (d3?, x3?);
+-        if per_row {
++        if per_row || per_block {
+             let [y3, z3] = [stile, atile].map(|tile| self.view_of(tile, &zeros, &[groups, 1, 16], &[16, 16, 1]));
+             self.map_into(d3, MapFn::Fma, &[x3, y3?, z3?], None);
+             return Ok(());
+-- 
+2.56.0
+

@@ -1,0 +1,25 @@
+feat(kernels-moe): FP8 专家的 W8A8 件——激活在件里量化成 E4M3、码直进 TU 八位模式（切 16 颗芯粒每颗那份）
+
+现行的 moe_*_fp8_*（W8A16）每个 64 段要把码在 VU 上展宽成 bf16、两步转置再进 TU，397B 解码时 MoE 两件占设备时间约六成。
+现锁的 docc 就收 fp8 × fp8 的 m.mma（m.gemm mat0 / mat1 = FP8_143，写回 f32；一行走向量模式），于是加四个模板
+（crates/kernels-moe/src/w8a8.rs）：解码的 moe_gu_w8!（gate_up 带 SiLU 乘门）、moe_dn_w8!（down 带加权求和），
+预填的 moe_gup_w8!、moe_dnp_w8!（加权求和共用 moe_comb!）；槽表、按槽排、两核的分法同 bf16 那几件。
+
+- 数值对齐官方 Qwen3.5-397B-A17B-FP8 在 GPU 上的语义（W8A8 块 FP8）：激活每行每 128 个一组，a = max(max|x|, 1e-10)、
+  码 = e4m3(x · 448 · recip(a))（rne、饱和）、s_x = a · (1/448)；每个 128 段一条从零起的 m.mma，v = (p · s_x) · s_w，按段升序加，
+  之后同 bf16 那几件舍 bf16、SiLU 乘门 / 加权求和。每个输出只用自己那一列的码与 scale ⇒ TP16 与单芯粒逐位相同（单测核了）。
+- 版式（moe.w8a8_pack，vllm-dope tp_moe._pack_w8a8 同）：码一个专家 [K/128, N/32, 8, 32, 16]（TU 八位块序，一个 128 段的 N 列
+  首尾相接），rhs 窗口 [8, 16, NC/32, 32]、行距 [512, 1, 4096, 16]，每段只有 dm0 ⇒ dm1 ⇒ m.gemm，没有 VU；scale 按列摊开 [K/128, N] f32。
+- 解码一槽每段的积直落 VB 里的部分和表，整槽乘完一次乘两份 scale、一条 vec.reduce 沿段加。绕开 docc 的两处（记在
+  work/docs/工具链问题.md）：积直落的目的窗口要在 m.mma 之前取；多行（矩阵模式）先取进暂存再 VU 拷。
+- ELF 层执行器加八位 m.gemm（fp8 × fp8 ⇒ f32，GIB1 的 [32 n][16 k] 半块）与八位码的 dm3.raw2hwptn。
+
+新件 10 个：moe_gu_w8_r{1,2,4,8}_t10_k4096_i64、moe_dn_w8_r{1,2,4,8}_t10_k1024_n256、moe_gup_w8_k4096_i64、moe_dnp_w8_k1024_n256。
+参照按 KS1 逐位（refs/moe.py 的 w8a8_* 一族，参考执行器与它逐位相同），门禁用例含全 0 组、放大 2¹² 与缩小 2⁻²⁰ 的组、码铺满全部指数，
+变异四处（解码 rhs 组距、gate / up 拿反、down 专家号夹到 E、预填后一半 K 漏偏移）。
+
+怎么验的：同上游锁的工具链全量出件 468 个；MoE 族五道门禁两版各 121 例全过，变异 25 处全杀；
+make lint、python/tests/test_refs_moe.py 过。
+
+Feature: MoE 原生件（板内张量并行）
+

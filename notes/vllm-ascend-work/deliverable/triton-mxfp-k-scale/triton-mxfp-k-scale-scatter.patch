@@ -1,0 +1,672 @@
+diff --git a/tests/e2e/nightly/single_node/ops/singlecard_ops/benchmark_scatter_mxfp_k_scale.py b/tests/e2e/nightly/single_node/ops/singlecard_ops/benchmark_scatter_mxfp_k_scale.py
+new file mode 100644
+index 0000000..fff43e5
+--- /dev/null
++++ b/tests/e2e/nightly/single_node/ops/singlecard_ops/benchmark_scatter_mxfp_k_scale.py
+@@ -0,0 +1,113 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Benchmark the MXFP K-scale scatter: eager IndexPutV2 vs the Triton kernel.
++
++Self-contained; run it directly on a node with one NPU:
++
++    python tests/e2e/nightly/single_node/ops/singlecard_ops/benchmark_scatter_mxfp_k_scale.py
++
++It sweeps prefill-sized token counts against the PA_NZ K-scale cache layout
++and reports per-call latency plus the effective scale-write bandwidth. The
++eager path is the advanced-indexing assignment this kernel replaces:
++
++    cache[block_ids, :, seg_ids, :, frag_ids, :] = key_scale
++
++Both paths are checked for bit-exact agreement before timing, so a speedup
++is never reported for a kernel that computed something else.
++"""
++
++import time
++
++import torch
++import torch_npu  # noqa: F401  (registers the npu device)
++
++from vllm_ascend.ops.triton.scatter_mxfp_k_scale import scatter_mxfp_k_scale_cache_triton
++
++VALUES_PER_GROUP = 2
++TOKEN_FRAG = 16
++SCALE_GROUP_SIZE = 64
++KERNEL_BLOCK_SIZE = 512  # C8-MXFP QFA requires 512-token pages
++WARMUP_ITERS = 20
++TIMED_ITERS = 100
++
++
++def build_case(num_tokens, num_kv_heads, head_dim, num_blocks, device):
++    num_frags = head_dim // SCALE_GROUP_SIZE
++    num_segs = KERNEL_BLOCK_SIZE // TOKEN_FRAG
++
++    key_scale = torch.randint(
++        0,
++        256,
++        (num_tokens, num_kv_heads, num_frags, VALUES_PER_GROUP),
++        dtype=torch.uint8,
++        device=device,
++    )
++    cache = torch.zeros(
++        (num_blocks, num_kv_heads, num_segs, num_frags, TOKEN_FRAG, VALUES_PER_GROUP),
++        dtype=torch.uint8,
++        device=device,
++    )
++
++    # Contiguous slots, as a real prefill produces: token i lands at slot i.
++    slots = torch.arange(num_tokens, dtype=torch.int64, device=device)
++    block_ids = slots // KERNEL_BLOCK_SIZE
++    offsets = slots % KERNEL_BLOCK_SIZE
++    seg_ids = offsets // TOKEN_FRAG
++    frag_ids = offsets % TOKEN_FRAG
++    return key_scale, cache, block_ids, seg_ids, frag_ids
++
++
++def eager_scatter(key_scale, cache, block_ids, seg_ids, frag_ids):
++    cache[block_ids, :, seg_ids, :, frag_ids, :] = key_scale
++
++
++def time_call(fn, *args):
++    for _ in range(WARMUP_ITERS):
++        fn(*args)
++    torch.npu.synchronize()
++    start = time.perf_counter()
++    for _ in range(TIMED_ITERS):
++        fn(*args)
++    torch.npu.synchronize()
++    return (time.perf_counter() - start) / TIMED_ITERS
++
++
++def main():
++    device = "npu"
++    head_dim = 128
++    print(
++        f"{'tokens':>8} {'heads':>6} {'bytes':>9} "
++        f"{'eager us':>10} {'triton us':>10} {'speedup':>8} {'triton GB/s':>12}  match"
++    )
++    for num_kv_heads in (1, 4, 8):
++        for num_tokens in (512, 2048, 8192, 32768):
++            num_blocks = max(1, (num_tokens + KERNEL_BLOCK_SIZE - 1) // KERNEL_BLOCK_SIZE)
++            case = build_case(num_tokens, num_kv_heads, head_dim, num_blocks, device)
++            key_scale, cache, block_ids, seg_ids, frag_ids = case
++
++            eager_cache = cache.clone()
++            eager_scatter(key_scale, eager_cache, block_ids, seg_ids, frag_ids)
++            triton_cache = cache.clone()
++            scatter_mxfp_k_scale_cache_triton(key_scale, triton_cache, block_ids, seg_ids, frag_ids)
++            match = torch.equal(eager_cache.cpu(), triton_cache.cpu())
++
++            eager_s = time_call(eager_scatter, key_scale, cache.clone(), block_ids, seg_ids, frag_ids)
++            triton_s = time_call(
++                scatter_mxfp_k_scale_cache_triton,
++                key_scale,
++                cache.clone(),
++                block_ids,
++                seg_ids,
++                frag_ids,
++            )
++
++            moved_bytes = key_scale.numel() * 2  # one read + one write
++            print(
++                f"{num_tokens:>8} {num_kv_heads:>6} {key_scale.numel():>9} "
++                f"{eager_s * 1e6:>10.1f} {triton_s * 1e6:>10.1f} "
++                f"{eager_s / triton_s:>7.2f}x {moved_bytes / triton_s / 1e9:>11.2f}  {match}"
++            )
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/e2e/nightly/single_node/ops/singlecard_ops/triton/test_scatter_mxfp_k_scale.py b/tests/e2e/nightly/single_node/ops/singlecard_ops/triton/test_scatter_mxfp_k_scale.py
+new file mode 100644
+index 0000000..03d9af5
+--- /dev/null
++++ b/tests/e2e/nightly/single_node/ops/singlecard_ops/triton/test_scatter_mxfp_k_scale.py
+@@ -0,0 +1,104 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""NPU equivalence for the MXFP K-scale scatter kernel.
++
++The kernel replaces an advanced-indexing assignment, so the spec is exactly
++that assignment: every configuration must come out bit-identical. Requires
++NPU hardware.
++"""
++
++import pytest
++import torch
++
++from vllm_ascend.ops.triton.scatter_mxfp_k_scale import scatter_mxfp_k_scale_cache_triton
++
++VALUES_PER_GROUP = 2
++TOKEN_FRAG = 16
++SCALE_GROUP_SIZE = 64
++
++
++def _build(num_tokens, num_kv_heads, head_dim, block_size, num_blocks, device, seed):
++    generator = torch.Generator().manual_seed(seed)
++    num_frags = head_dim // SCALE_GROUP_SIZE
++    num_segs = block_size // TOKEN_FRAG
++
++    key_scale = torch.randint(
++        0,
++        256,
++        (num_tokens, num_kv_heads, num_frags, VALUES_PER_GROUP),
++        dtype=torch.uint8,
++        generator=generator,
++    ).to(device)
++    cache = torch.randint(
++        0,
++        256,
++        (num_blocks, num_kv_heads, num_segs, num_frags, TOKEN_FRAG, VALUES_PER_GROUP),
++        dtype=torch.uint8,
++        generator=generator,
++    ).to(device)
++
++    # Unique destinations, which advanced-index assignment requires.
++    capacity = num_blocks * num_segs * TOKEN_FRAG
++    assert num_tokens <= capacity
++    flat = torch.randperm(capacity, generator=generator)[:num_tokens].to(device)
++    block_ids = flat // (num_segs * TOKEN_FRAG)
++    within = flat % (num_segs * TOKEN_FRAG)
++    return key_scale, cache, block_ids, within // TOKEN_FRAG, within % TOKEN_FRAG
++
++
++@pytest.mark.parametrize("num_tokens", [1, 15, 512, 4096])
++@pytest.mark.parametrize("num_kv_heads", [1, 4, 8])
++@pytest.mark.parametrize("head_dim", [64, 128, 192])
++def test_matches_eager_advanced_indexing(num_tokens, num_kv_heads, head_dim):
++    block_size = 512
++    num_blocks = max(1, -(-num_tokens // block_size) + 1)
++    key_scale, cache, block_ids, seg_ids, frag_ids = _build(
++        num_tokens, num_kv_heads, head_dim, block_size, num_blocks, "npu", seed=num_tokens + head_dim
++    )
++
++    expected = cache.clone()
++    expected[block_ids, :, seg_ids, :, frag_ids, :] = key_scale
++
++    actual = cache.clone()
++    scatter_mxfp_k_scale_cache_triton(key_scale, actual, block_ids, seg_ids, frag_ids)
++
++    assert torch.equal(actual.cpu(), expected.cpu())
++
++
++def test_leaves_untouched_pages_intact():
++    key_scale, cache, block_ids, seg_ids, frag_ids = _build(64, 4, 128, 512, 8, "npu", seed=7)
++    before = cache.clone()
++    scatter_mxfp_k_scale_cache_triton(key_scale, cache, block_ids, seg_ids, frag_ids)
++    changed = (cache != before).sum().item()
++    # At most every written byte differs; random data means some bytes may
++    # coincide, so this is an upper bound, not an equality.
++    assert changed <= key_scale.numel()
++
++
++def test_strided_page_gap_cache():
++    """A real PA_NZ cache is a strided view whose pages carry a gap."""
++    num_blocks, heads, segs, frags = 4, 4, 32, 2
++    page = heads * segs * frags * TOKEN_FRAG * VALUES_PER_GROUP
++    gap = 64
++    storage = torch.randint(0, 256, (num_blocks * (page + gap),), dtype=torch.uint8).npu()
++    cache = torch.as_strided(
++        storage,
++        (num_blocks, heads, segs, frags, TOKEN_FRAG, VALUES_PER_GROUP),
++        (
++            page + gap,
++            segs * frags * TOKEN_FRAG * VALUES_PER_GROUP,
++            frags * TOKEN_FRAG * VALUES_PER_GROUP,
++            TOKEN_FRAG * VALUES_PER_GROUP,
++            VALUES_PER_GROUP,
++            1,
++        ),
++    )
++    key_scale, _, block_ids, seg_ids, frag_ids = _build(
++        128, heads, frags * SCALE_GROUP_SIZE, segs * TOKEN_FRAG, num_blocks, "npu", seed=11
++    )
++
++    expected = cache.clone()
++    expected[block_ids, :, seg_ids, :, frag_ids, :] = key_scale
++
++    scatter_mxfp_k_scale_cache_triton(key_scale, cache, block_ids, seg_ids, frag_ids)
++    assert torch.equal(cache.cpu(), expected.cpu())
+diff --git a/tests/ut/ops/test_scatter_mxfp_k_scale.py b/tests/ut/ops/test_scatter_mxfp_k_scale.py
+new file mode 100644
+index 0000000..92dc3ab
+--- /dev/null
++++ b/tests/ut/ops/test_scatter_mxfp_k_scale.py
+@@ -0,0 +1,201 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Launch geometry and address arithmetic for the MXFP K-scale scatter.
++
++The kernel itself needs an NPU, so these tests pin the two things that are
++device independent and easiest to get wrong: the bitcast contract, and the
++flat address formula the kernel uses. The formula is checked against the
++eager advanced-indexing assignment it replaces, which is the real spec.
++Numerical equivalence of the compiled kernel is covered by the nightly NPU
++test.
++"""
++
++from unittest.mock import patch
++
++import torch
++
++from tests.ut.base import TestBase
++from vllm_ascend.ops.triton.scatter_mxfp_k_scale import (
++    _bitcast_pairs,
++    scatter_mxfp_k_scale_cache_triton,
++)
++
++VALUES_PER_GROUP = 2
++TOKEN_FRAG = 16
++
++
++def _make_case(num_tokens, num_blocks, num_heads, num_segs, num_frags, seed=0):
++    """Build a source/cache pair plus a collision-free slot decomposition."""
++    generator = torch.Generator().manual_seed(seed)
++    key_scale = torch.randint(
++        0,
++        256,
++        (num_tokens, num_heads, num_frags, VALUES_PER_GROUP),
++        dtype=torch.uint8,
++        generator=generator,
++    )
++    cache = torch.zeros(
++        (num_blocks, num_heads, num_segs, num_frags, TOKEN_FRAG, VALUES_PER_GROUP),
++        dtype=torch.uint8,
++    )
++    # Distinct (block, seg, frag) per token: advanced-indexing assignment is
++    # only well defined when destinations are unique.
++    flat = torch.arange(num_tokens, dtype=torch.int64)
++    block_ids = flat % num_blocks
++    seg_ids = (flat // num_blocks) % num_segs
++    frag_ids = (flat // (num_blocks * num_segs)) % TOKEN_FRAG
++    return key_scale, cache, block_ids, seg_ids, frag_ids
++
++
++def _eager_scatter(key_scale, cache, block_ids, seg_ids, frag_ids):
++    out = cache.clone()
++    out[block_ids, :, seg_ids, :, frag_ids, :] = key_scale
++    return out
++
++
++def _kernel_formula_scatter(key_scale, cache, block_ids, seg_ids, frag_ids):
++    """Reproduce the kernel's address arithmetic with torch ops on CPU.
++
++    Mirrors the kernel exactly: bitcast the trailing byte pair away, then
++    index the flat storage with
++    ``block*st_b + head*st_n + seg*st_s + frag_dim*st_f + frag*st_g``.
++    """
++    out = cache.clone()
++    src = _bitcast_pairs(key_scale)
++    dst = _bitcast_pairs(out)
++    num_tokens, num_heads, num_frags = src.shape
++
++    token = torch.arange(num_tokens, dtype=torch.int64)[:, None]
++    payload = torch.arange(num_heads * num_frags, dtype=torch.int64)[None, :]
++    head = payload // num_frags
++    frag_dim = payload % num_frags
++
++    src_offset = token * src.stride(0) + head * src.stride(1) + frag_dim * src.stride(2)
++    dst_offset = (
++        block_ids[:, None] * dst.stride(0)
++        + head * dst.stride(1)
++        + seg_ids[:, None] * dst.stride(2)
++        + frag_dim * dst.stride(3)
++        + frag_ids[:, None] * dst.stride(4)
++    )
++
++    src_flat = src.reshape(-1)
++    dst_flat = dst.reshape(-1)
++    dst_flat[dst_offset.reshape(-1)] = src_flat[src_offset.reshape(-1)]
++    return out
++
++
++class TestMxfpKScaleBitcast(TestBase):
++    """The trailing ``size=2, stride=1`` byte pair becomes one 16-bit element."""
++
++    def test_bitcast_drops_the_trailing_axis(self):
++        tensor = torch.zeros((4, 2, 3, VALUES_PER_GROUP), dtype=torch.uint8)
++        self.assertEqual(_bitcast_pairs(tensor).shape, (4, 2, 3))
++
++    def test_bitcast_preserves_byte_order(self):
++        tensor = torch.tensor([[1, 2], [3, 4]], dtype=torch.uint8)
++        viewed = _bitcast_pairs(tensor)
++        # Round-tripping must return the original bytes regardless of the
++        # host's endianness, which is all the kernel relies on.
++        self.assertEqual(viewed.view(torch.uint8).reshape(2, 2).tolist(), [[1, 2], [3, 4]])
++
++    def test_bitcast_rejects_a_non_pair_trailing_axis(self):
++        tensor = torch.zeros((4, 3), dtype=torch.uint8)
++        with self.assertRaises(ValueError):
++            _bitcast_pairs(tensor)
++
++    def test_bitcast_rejects_a_strided_trailing_axis(self):
++        tensor = torch.zeros((4, 4), dtype=torch.uint8)[:, ::2]
++        with self.assertRaises(ValueError):
++            _bitcast_pairs(tensor)
++
++    def test_bitcast_rejects_a_multi_byte_dtype(self):
++        tensor = torch.zeros((4, VALUES_PER_GROUP), dtype=torch.int16)
++        with self.assertRaises(ValueError):
++            _bitcast_pairs(tensor)
++
++    def test_bitcast_rejects_an_odd_page_gap(self):
++        # A page stride that is not a multiple of 2 bytes leaves rows off the
++        # 16-bit boundary. The trailing pair is still contiguous, so only
++        # torch's own view() check catches it; we translate its RuntimeError
++        # to ValueError so the caller falls back instead of crashing.
++        storage = torch.zeros((3, 5), dtype=torch.uint8)
++        odd_gap = torch.as_strided(storage, (3, 2, VALUES_PER_GROUP), (5, 2, 1))
++        self.assertEqual(odd_gap.stride(-1), 1)
++        with self.assertRaises(ValueError):
++            _bitcast_pairs(odd_gap)
++
++
++class TestMxfpKScaleAddressFormula(TestBase):
++    """The kernel's flat addressing must equal the eager 6-D assignment."""
++
++    def test_formula_matches_eager_assignment(self):
++        case = _make_case(num_tokens=37, num_blocks=3, num_heads=4, num_segs=2, num_frags=2)
++        self.assertTrue(torch.equal(_kernel_formula_scatter(*case), _eager_scatter(*case)))
++
++    def test_formula_matches_for_a_non_power_of_two_fragment_count(self):
++        # head_dim 192 -> F = 3, so payload is 12 and payload_p2 is 16: the
++        # masked tail lanes must not write anything.
++        case = _make_case(num_tokens=20, num_blocks=2, num_heads=4, num_segs=2, num_frags=3, seed=1)
++        self.assertTrue(torch.equal(_kernel_formula_scatter(*case), _eager_scatter(*case)))
++
++    def test_formula_matches_for_a_single_head_and_fragment(self):
++        case = _make_case(num_tokens=5, num_blocks=2, num_heads=1, num_segs=1, num_frags=1, seed=2)
++        self.assertTrue(torch.equal(_kernel_formula_scatter(*case), _eager_scatter(*case)))
++
++    def test_untouched_slots_keep_their_previous_bytes(self):
++        key_scale, cache, block_ids, seg_ids, frag_ids = _make_case(
++            num_tokens=4, num_blocks=2, num_heads=2, num_segs=2, num_frags=2, seed=3
++        )
++        cache.fill_(0xAB)
++        written = _kernel_formula_scatter(key_scale, cache, block_ids, seg_ids, frag_ids)
++        eager = _eager_scatter(key_scale, cache, block_ids, seg_ids, frag_ids)
++        self.assertTrue(torch.equal(written, eager))
++        # The scatter touches only num_tokens * heads * frags * 2 bytes.
++        self.assertEqual(int((written != 0xAB).sum()), key_scale.numel())
++
++
++class TestMxfpKScaleLaunchGeometry(TestBase):
++    """Launch parameters are derived without a Triton runtime or a device."""
++
++    def _launch_kwargs(self, **case_kwargs):
++        key_scale, cache, block_ids, seg_ids, frag_ids = _make_case(**case_kwargs)
++        target = "vllm_ascend.ops.triton.scatter_mxfp_k_scale._scatter_mxfp_k_scale_kernel"
++        with patch(target) as kernel:
++            scatter_mxfp_k_scale_cache_triton(key_scale, cache, block_ids, seg_ids, frag_ids)
++        grid = kernel.__getitem__.call_args.args[0]
++        return grid, kernel.__getitem__.return_value.call_args.kwargs
++
++    def test_payload_is_rounded_up_to_a_power_of_two(self):
++        _, kwargs = self._launch_kwargs(num_tokens=8, num_blocks=2, num_heads=4, num_segs=2, num_frags=3)
++        self.assertEqual(kwargs["PAYLOAD"], 12)
++        self.assertEqual(kwargs["PAYLOAD_P2"], 16)
++        self.assertEqual(kwargs["F"], 3)
++
++    def test_grid_covers_every_token(self):
++        grid, kwargs = self._launch_kwargs(num_tokens=1000, num_blocks=4, num_heads=4, num_segs=4, num_frags=2)
++        block_t = kwargs["BLOCK_T"]
++        self.assertGreaterEqual(grid[0] * block_t, 1000)
++        self.assertLess((grid[0] - 1) * block_t, 1000)
++
++    def test_tile_stays_within_the_element_budget(self):
++        _, kwargs = self._launch_kwargs(num_tokens=64, num_blocks=2, num_heads=64, num_segs=2, num_frags=4)
++        self.assertLessEqual(kwargs["BLOCK_T"] * kwargs["PAYLOAD_P2"], 4096)
++        self.assertGreaterEqual(kwargs["BLOCK_T"], 1)
++
++    def test_empty_input_launches_nothing(self):
++        key_scale, cache, block_ids, seg_ids, frag_ids = _make_case(
++            num_tokens=0, num_blocks=2, num_heads=2, num_segs=2, num_frags=2
++        )
++        target = "vllm_ascend.ops.triton.scatter_mxfp_k_scale._scatter_mxfp_k_scale_kernel"
++        with patch(target) as kernel:
++            scatter_mxfp_k_scale_cache_triton(key_scale, cache, block_ids, seg_ids, frag_ids)
++        kernel.__getitem__.assert_not_called()
++
++    def test_mismatched_cache_axes_are_rejected(self):
++        key_scale, cache, block_ids, seg_ids, frag_ids = _make_case(
++            num_tokens=4, num_blocks=2, num_heads=2, num_segs=2, num_frags=2
++        )
++        wrong = cache[:, :1]
++        with self.assertRaises(ValueError):
++            scatter_mxfp_k_scale_cache_triton(key_scale, wrong, block_ids, seg_ids, frag_ids)
+diff --git a/vllm_ascend/attention/attention_c8_mxfp.py b/vllm_ascend/attention/attention_c8_mxfp.py
+index f2c9176..7353f0c 100644
+--- a/vllm_ascend/attention/attention_c8_mxfp.py
++++ b/vllm_ascend/attention/attention_c8_mxfp.py
+@@ -47,6 +47,7 @@ from vllm_ascend.attention.utils import enable_dcp, enable_pcp, notify_kv_cache_
+ from vllm_ascend.distributed.kv_transfer.kv_pool.ascend_store.attention_fence import (
+     record_attention_compute_start,
+ )
++from vllm_ascend.ops.triton.scatter_mxfp_k_scale import scatter_mxfp_k_scale_cache_triton
+ from vllm_ascend.utils import uses_mooncake_connector
+ 
+ if TYPE_CHECKING:
+@@ -366,10 +367,24 @@ def scatter_mxfp_k_scale_cache(
+     Padded rows arrive clamped to slot 0 and are simply written there: slot 0
+     belongs to block 0, the null block BlockPool never hands to a request, so
+     only dummy padding requests (whose output is discarded) read it back.
++
++    The Triton kernel computes each destination address directly. The eager
++    assignment below is kept as the fallback for layouts whose trailing byte
++    pair cannot be bitcast to 16 bits; it broadcasts the three advanced
++    indices into a leading axis, materialises a permuted intermediate and
++    hands the write to IndexPutV2, which is far slower and leaves AICore
++    entirely on float8 inputs.
+     """
+     block_ids, seg_ids, frag_ids = slot_index
+     if block_ids.numel() == 0:
+         return
++    try:
++        scatter_mxfp_k_scale_cache_triton(key_scale, key_scale_cache, block_ids, seg_ids, frag_ids)
++        return
++    except ValueError:
++        # Layout cannot be bitcast; every other failure is a real error and
++        # must propagate rather than silently cost throughput.
++        pass
+     key_scale_cache[block_ids, :, seg_ids, :, frag_ids, :] = key_scale
+ 
+ 
+diff --git a/vllm_ascend/ops/triton/scatter_mxfp_k_scale.py b/vllm_ascend/ops/triton/scatter_mxfp_k_scale.py
+new file mode 100644
+index 0000000..ba56c63
+--- /dev/null
++++ b/vllm_ascend/ops/triton/scatter_mxfp_k_scale.py
+@@ -0,0 +1,193 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Scatter per-token MXFP K scales into the PA_NZ K-scale cache.
++
++Replaces the eager advanced-indexing assignment
++
++    key_scale_cache[block_ids, :, seg_ids, :, frag_ids, :] = key_scale
++
++whose three advanced indices sit on dims 0/2/4 separated by basic slices on
++dims 1/3/5. Torch must broadcast the advanced indices into a leading result
++axis and materialise the permuted intermediate before handing the write to
++``IndexPutV2``; on float8 the operator falls back to AICPU entirely. The
++Triton kernel computes every destination address directly, so no intermediate
++is built and the write stays on AICore for any 1-byte scale dtype.
++
++Layout contract (unchanged from the eager path):
++
++    key_scale        [num_tokens, N, F, 2]            1-byte dtype, dense
++    key_scale_cache  [num_blocks, N, S, F, 16, 2]     1-byte dtype, PA_NZ
++    token at in-block offset ``o`` -> ``[block, n, o // 16, f, o % 16, j]``
++
++``N`` is ``num_kv_heads``, ``F`` is ``head_dim // MXFP_KV_SCALE_GROUP_SIZE``,
++``S`` is ``block_size // MXFP_K_SCALE_NZ_TOKEN_FRAG`` and the trailing axis
++holds ``MXFP_KV_SCALE_VALUES_PER_GROUP`` bytes.
++
++Both tensors end in a ``size=2, stride=1`` byte pair, so the launcher
++bitcasts them to a 16-bit dtype and drops the ``j`` axis. That halves the
++element count and doubles the access granularity; the kernel then performs a
++plain ``dst[block, n, seg, f, frag] = src[t, n, f]``.
++
++Padded rows arrive already clamped to slot 0 by ``mxfp_k_scale_slot_index``
++and are written to block 0, the null block BlockPool never hands to a
++request. The kernel preserves that behaviour rather than masking, which keeps
++shapes static and the launch capture-safe: no host-device sync and no
++data-dependent shapes.
++"""
++
++from __future__ import annotations
++
++import torch
++from vllm.triton_utils import tl, triton
++
++# Target element count for one program's tile, in 16-bit elements. 4096
++# elements is 8 KiB, comfortably inside the smallest shipping UB (128 KiB)
++# while still giving each program enough work to amortise its launch.
++_TILE_ELEMENTS = 4096
++_MAX_BLOCK_T = 256
++
++
++@triton.jit(do_not_specialize=["num_tokens"])
++def _scatter_mxfp_k_scale_kernel(
++    src_ptr,
++    cache_ptr,
++    block_ids_ptr,
++    seg_ids_ptr,
++    frag_ids_ptr,
++    num_tokens,
++    src_stride_t,
++    src_stride_n,
++    src_stride_f,
++    cache_stride_b,
++    cache_stride_n,
++    cache_stride_s,
++    cache_stride_f,
++    cache_stride_g,
++    block_ids_stride,
++    seg_ids_stride,
++    frag_ids_stride,
++    F: tl.constexpr,
++    PAYLOAD: tl.constexpr,
++    PAYLOAD_P2: tl.constexpr,
++    BLOCK_T: tl.constexpr,
++):
++    """Write one tile of ``BLOCK_T`` tokens x ``PAYLOAD`` scale elements.
++
++    Offsets are in ELEMENTS of the bitcast 16-bit view, not bytes; the typed
++    pointers carry the item size. Token indices are promoted to int64 before
++    any address multiplication so a large cache cannot overflow a 32-bit
++    intermediate.
++    """
++    token = (tl.program_id(0) * BLOCK_T + tl.arange(0, BLOCK_T)).to(tl.int64)
++    token_mask = token < num_tokens
++    # Out-of-range lanes read index 0 and are masked out of the store; the
++    # safe index keeps the gather itself in bounds.
++    safe_token = tl.where(token_mask, token, 0)
++
++    block = tl.load(block_ids_ptr + safe_token * block_ids_stride, mask=token_mask, other=0).to(tl.int64)
++    seg = tl.load(seg_ids_ptr + safe_token * seg_ids_stride, mask=token_mask, other=0).to(tl.int64)
++    frag = tl.load(frag_ids_ptr + safe_token * frag_ids_stride, mask=token_mask, other=0).to(tl.int64)
++
++    # Flat payload index decomposes into (head, fragment). F is a constexpr,
++    # so a power-of-two head dim compiles these to shifts.
++    payload = tl.arange(0, PAYLOAD_P2).to(tl.int64)
++    head = payload // F
++    frag_dim = payload % F
++    payload_mask = payload < PAYLOAD
++
++    mask = token_mask[:, None] & payload_mask[None, :]
++
++    src_offset = safe_token[:, None] * src_stride_t + head[None, :] * src_stride_n + frag_dim[None, :] * src_stride_f
++    cache_offset = (
++        block[:, None] * cache_stride_b
++        + head[None, :] * cache_stride_n
++        + seg[:, None] * cache_stride_s
++        + frag_dim[None, :] * cache_stride_f
++        + frag[:, None] * cache_stride_g
++    )
++
++    value = tl.load(src_ptr + src_offset, mask=mask, other=0)
++    tl.store(cache_ptr + cache_offset, value, mask=mask)
++
++
++def _bitcast_pairs(tensor: torch.Tensor) -> torch.Tensor:
++    """View a trailing ``size=2, stride=1`` byte axis as one 16-bit element.
++
++    Returns a tensor with the trailing axis dropped. Raises if the layout
++    does not permit the bitcast, which lets the caller fall back.
++    """
++    if tensor.shape[-1] != 2 or tensor.stride(-1) != 1:
++        raise ValueError("trailing scale axis must be 2 contiguous 1-byte values")
++    if tensor.element_size() != 1:
++        raise ValueError("scale tensors must have a 1-byte dtype")
++    # view(dtype) validates the remaining strides are even, i.e. that every
++    # axis still lands on a 16-bit boundary. A PA_NZ page gap that is not a
++    # multiple of 2 bytes raises RuntimeError; surface every layout rejection
++    # as ValueError so callers can distinguish "layout unsupported, fall back"
++    # from a genuine kernel failure.
++    try:
++        return tensor.view(torch.int16).squeeze(-1)
++    except RuntimeError as err:
++        raise ValueError(f"scale tensor layout does not permit a 16-bit bitcast: {err}") from err
++
++
++def scatter_mxfp_k_scale_cache_triton(
++    key_scale: torch.Tensor,
++    key_scale_cache: torch.Tensor,
++    block_ids: torch.Tensor,
++    seg_ids: torch.Tensor,
++    frag_ids: torch.Tensor,
++) -> None:
++    """Scatter ``key_scale`` into ``key_scale_cache`` in one NPU launch.
++
++    Semantically identical to the eager
++    ``key_scale_cache[block_ids, :, seg_ids, :, frag_ids, :] = key_scale``,
++    including the null-block destination for clamped padded rows. Destination
++    slots must be unique, exactly as advanced-indexing assignment requires;
++    uniqueness is a caller precondition and is not checked here because that
++    would need a device-to-host sync.
++    """
++    num_tokens = key_scale.shape[0]
++    if num_tokens == 0:
++        return
++
++    src = _bitcast_pairs(key_scale)
++    cache = _bitcast_pairs(key_scale_cache)
++
++    num_heads, num_frags = src.shape[1], src.shape[2]
++    if cache.shape[1] != num_heads or cache.shape[3] != num_frags:
++        raise ValueError(
++            f"cache head/fragment axes {cache.shape[1]}/{cache.shape[3]} do not match source {num_heads}/{num_frags}"
++        )
++
++    payload = num_heads * num_frags
++    # Plain arithmetic rather than triton.next_power_of_2 / triton.cdiv so the
++    # launch geometry stays computable (and unit-testable) without a Triton
++    # runtime present.
++    payload_p2 = 1 << (payload - 1).bit_length()
++    block_t = max(1, min(_MAX_BLOCK_T, _TILE_ELEMENTS // payload_p2))
++    num_programs = (num_tokens + block_t - 1) // block_t
++
++    _scatter_mxfp_k_scale_kernel[(num_programs,)](
++        src,
++        cache,
++        block_ids,
++        seg_ids,
++        frag_ids,
++        num_tokens,
++        src.stride(0),
++        src.stride(1),
++        src.stride(2),
++        cache.stride(0),
++        cache.stride(1),
++        cache.stride(2),
++        cache.stride(3),
++        cache.stride(4),
++        block_ids.stride(0),
++        seg_ids.stride(0),
++        frag_ids.stride(0),
++        F=num_frags,
++        PAYLOAD=payload,
++        PAYLOAD_P2=payload_p2,
++        BLOCK_T=block_t,
++    )

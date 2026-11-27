@@ -1,0 +1,17 @@
+重放数 352 条目分布 [('replay31', 180), ('replay1652', 86), ('replay38', 86)]
+
+== replay31：相邻重放 90 对
+  步墙钟中位 9.50 ms，重放主机 total 中位 5.82，设备 5.66
+  中间逐次发射个数分布 [(4, 65), (7, 3)]
+  典型一步：步 10.69 ms，重放 total 5.87
+    +    6.57 ms  gap   0.70  slot_mapping_kernel                      jobs   1 grid 2 1 1      host   0.72 dev   490.9us
+    +    7.54 ms  gap   0.24  slot_mapping_kernel                      jobs   1 grid 2 1 1      host   0.72 dev   476.0us
+    +    8.48 ms  gap   0.23  slot_mapping_kernel                      jobs   1 grid 2 1 1      host   0.62 dev   473.7us
+    +    9.31 ms  gap   0.20  slot_mapping_kernel                      jobs   1 grid 2 1 1      host   0.62 dev   474.8us
+    下一重放 +10.69  gap 0.76
+  每步平均：
+    slot_mapping_kernel                       4.00 次  host   2.41 ms  dev  1.937 ms
+    mm_tile_loop_kernel                       0.04 次  host   0.10 ms  dev  0.081 ms
+    draft_argmax_kernel                       0.04 次  host   0.08 ms  dev  0.071 ms
+    _flat_copy_kernel                         0.04 次  host   0.03 ms  dev  0.020 ms
+  图外发射 host 合计 2.61 ms/步；步墙钟-重放 total = 3.62 ms

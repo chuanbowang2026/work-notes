@@ -1,0 +1,370 @@
+<title>llama-dope 开发进度</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  /* 布局：单栏技术文档，五条任务要求各占一张对照卡，数据表独立横向滚动 */
+  :root {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --surface-2: #eef2f6;
+    --fg: #121820;
+    --muted: #5a6673;
+    --line: #dde3ea;
+    --accent: #1b5bc4;
+    --ok: #0d6b4a;
+    --ok-bg: #dcf0e6;
+    --partial: #8a5c00;
+    --partial-bg: #fbeecf;
+    --gap: #a62f1c;
+    --gap-bg: #fbe3de;
+    --font-sans: "IBM Plex Sans", -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1117; --surface: #151b23; --surface-2: #1c232d; --fg: #e4e9f0; --muted: #96a1b0;
+      --line: #262e39; --accent: #74a6ff; --ok: #4cc392; --ok-bg: #123026; --partial: #e2ad44;
+      --partial-bg: #332713; --gap: #f0836c; --gap-bg: #38201b; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1117; --surface: #151b23; --surface-2: #1c232d; --fg: #e4e9f0; --muted: #96a1b0;
+    --line: #262e39; --accent: #74a6ff; --ok: #4cc392; --ok-bg: #123026; --partial: #e2ad44;
+    --partial-bg: #332713; --gap: #f0836c; --gap-bg: #38201b; color-scheme: dark;
+  }
+
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: var(--font-sans); font-size: 15px; line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 940px; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 40px 72px;
+    display: flex; flex-direction: column; gap: 40px;
+  }
+  h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  h1 { font-size: 1.75rem; line-height: 1.3; }
+  h2 { font-size: 1.15rem; }
+  h3 { font-size: 0.98rem; }
+  p { margin: 0; }
+  code, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  code { font-size: 0.88em; background: var(--surface-2); padding: 0.1em 0.38em; border-radius: 3px; }
+
+  .eyebrow {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); font-family: var(--font-mono);
+  }
+
+  /* 页首 */
+  header { display: flex; flex-direction: column; gap: 14px; border-bottom: 2px solid var(--fg); padding-bottom: 24px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.82rem; color: var(--muted); font-family: var(--font-mono); }
+  .lede { font-size: 1.02rem; color: var(--muted); max-width: 64ch; }
+
+  /* 结论条 */
+  .verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .verdict > div { background: var(--surface); padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .verdict .k { font-size: 0.74rem; color: var(--muted); font-weight: 500; }
+  .verdict .v { font-size: 1.35rem; font-weight: 600; font-family: var(--font-mono); font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .verdict .n { font-size: 0.76rem; color: var(--muted); }
+
+  /* 要求对照卡 */
+  section { display: flex; flex-direction: column; gap: 16px; }
+  .req { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; }
+  .req-head { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .req-n { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--accent); padding-top: 2px; flex: none; }
+  .req-t { flex: 1; min-width: 0; font-weight: 500; }
+  .req-body { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 9px; }
+  .req-body ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 7px; }
+  .req-body li { padding-left: 2px; }
+
+  .pill {
+    flex: none; font-size: 0.72rem; font-weight: 600; padding: 2px 9px; border-radius: 99px;
+    font-family: var(--font-mono); letter-spacing: 0.02em; white-space: nowrap;
+  }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.part { background: var(--partial-bg); color: var(--partial); }
+  .pill.no { background: var(--gap-bg); color: var(--gap); }
+
+  /* 表 */
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; min-width: 480px; }
+  th, td { padding: 9px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; background: var(--surface-2); }
+  tbody tr:last-child td { border-bottom: none; }
+  td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  tr.hl td { background: var(--surface-2); font-weight: 600; }
+  .win { color: var(--ok); font-weight: 600; }
+  .lose { color: var(--muted); }
+  caption { caption-side: bottom; text-align: left; padding: 10px 14px; font-size: 0.78rem; color: var(--muted); }
+
+  /* 要点块 */
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .note { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .note h3 { font-size: 0.92rem; }
+  .note p { font-size: 0.88rem; color: var(--muted); }
+
+  .track { display: flex; flex-direction: column; gap: 10px; }
+  .step { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .step:last-child { border-bottom: none; }
+  .step .s-n { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); }
+  .step .s-v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .step .s-t { min-width: 0; }
+  .step .s-t small { display: block; color: var(--muted); font-size: 0.82rem; }
+
+  ol.next { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 10px; }
+  ol.next strong { font-weight: 600; }
+  ol.next small { color: var(--muted); display: block; font-size: 0.86rem; }
+
+  footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 0.82rem; color: var(--muted); }
+</style>
+
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">进度汇报 · 2026-11-10</div>
+    <h1>llama.cpp 自研 NPU 后端适配开发</h1>
+    <p class="lede">为 KS1 NPU 开发 llama.cpp 硬件后端插件 <code>ggml_backend_npu</code>，打通完整 GGUF 推理链路。走和 vllm-dope 一致的自研逐算子路线，不依赖厂商的整模型离线编译。</p>
+    <div class="meta">
+      <span>任务来源 Target.md</span>
+      <span>验收模型 Qwen3-8B</span>
+      <span>硬件 KS1 单芯粒</span>
+      <span>起止 11-09 → 11-10</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="verdict">
+      <div>
+        <span class="k">端到端跑通</span>
+        <span class="v">3 / 3</span>
+        <span class="n">Qwen3-8B 的 BF16、Q8_0、Q4_K_M</span>
+      </div>
+      <div>
+        <span class="k">算子在 NPU 上</span>
+        <span class="v">11 类</span>
+        <span class="n">一次前向所需的全部算子</span>
+      </div>
+      <div>
+        <span class="k">精度最好一档</span>
+        <span class="v">99.49%</span>
+        <span class="n">BF16 与 CPU 的 top-1 一致率</span>
+      </div>
+      <div>
+        <span class="k">0.6B 解码提速</span>
+        <span class="v">9.3×</span>
+        <span class="n">549 → 59 ms/token</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">一、任务要求逐条对照</div>
+
+    <div class="req">
+      <div class="req-head">
+        <span class="req-n">① </span>
+        <span class="req-t">对接自研 NPU 驱动 / Runtime，在 llama.cpp 后端层新增 <code>ggml_backend_npu</code> 实现</span>
+        <span class="pill ok">已完成</span>
+      </div>
+      <div class="req-body">
+        <ul>
+          <li>后端四件套（reg / device / backend / buffer_type）完整实现，约 2000 行，对上游只改了 3 处各几行，其余全部在新增目录内。</li>
+          <li>设备层经 dopeadapter 的 <code>dope_api</code> 函数表对接 dort 运行时；实现了内存池、H2D/D2H、kernel 发射、<strong>图录制与重放</strong>。</li>
+          <li>设备只在显式配置且设备节点存在时才注册，否则优雅降级——11-10 机器掉驱动时实测验证：报参数非法而非崩溃。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="req">
+      <div class="req-head">
+        <span class="req-n">② </span>
+        <span class="req-t">支持 GGUF 标准量化权重，完成算子映射、分块计算、权重在线反量化</span>
+        <span class="pill part">部分完成</span>
+      </div>
+      <div class="req-body">
+        <ul>
+          <li><strong>已上板验证</strong>：BF16、Q8_0、Q4_K、Q6_K —— 覆盖 Qwen3-8B 三个发行版本的全部权重类型。</li>
+          <li><strong>代码已支持、尚未加载验证</strong>：F16、Q4_0/Q4_1、Q5_0/Q5_1、Q2_K、Q3_K、Q5_K 共 8 种。</li>
+          <li><strong>未做</strong>：IQ 系列（码本查表），这类权重目前会回退 CPU。</li>
+          <li><strong>在线反量化已实现</strong>：Q4_K 以 4 位码加每 16 个 K 一份 scale/offset 存板上（0.75 字节/权重），在矩阵 kernel 里用硬件的 4 位展开指令还原，不必先转成 bf16。</li>
+          <li><strong>算子映射与分块</strong>：11 类算子全部在 NPU 上执行，kernel 全部自研（Triton 编写、离线编译），未使用厂商算子库。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="req">
+      <div class="req-head">
+        <span class="req-n">③ </span>
+        <span class="req-t">实现 Prefill、Decode 推理流程，KV Cache 在 NPU 存储上管理</span>
+        <span class="pill ok">已完成</span>
+      </div>
+      <div class="req-body">
+        <ul>
+          <li>Prefill 与 Decode 各自特化：prefill 按 token 分块，decode 走单行缩行路径；注意力走 FlashAttention，按 KV 长度选择分块档位。</li>
+          <li>KV Cache 全程在设备内存，<code>bf16</code> 存储（KS1 无 f16 格式，这是硬件约束而非选择）。</li>
+          <li>Qwen3-8B BF16 实测：板上驻留权重 15.14 GB + KV 0.30 GB，加载 6.8 秒。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="req">
+      <div class="req-head">
+        <span class="req-n">④ </span>
+        <span class="req-t">对齐 CPU 后端精度，测试时延、吞吐，做算子调度优化</span>
+        <span class="pill part">进行中</span>
+      </div>
+      <div class="req-body">
+        <ul>
+          <li><strong>精度已判卷合格</strong>，方法是 PPL 比值 + KL 散度 + top-1 一致率（见第二节）。两个量化版的困惑度差异落在统计误差之内。</li>
+          <li><strong>时延吞吐已完整测量</strong>，三个精度版本同机同口径。</li>
+          <li><strong>调度优化已做四轮</strong>：权重预打包、整图录放、解码缩行、Q4_K 在线反量化、RMS_NORM 融合、小算子拆行。</li>
+          <li>仍在进行：量化版的解码时延尚未超过同机 CPU，这是当前最大的待攻项。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="req">
+      <div class="req-head">
+        <span class="req-n">⑤ </span>
+        <span class="req-t">保留原有上层入口，支持 server 服务、交互式推理，可在后端之间切换</span>
+        <span class="pill ok">已完成</span>
+      </div>
+      <div class="req-body">
+        <ul>
+          <li>上层代码零改动：<code>llama-completion</code> 交互式推理、<code>llama-perplexity</code> 判卷、<code>llama-server</code> 服务全部直接可用。</li>
+          <li><strong>llama-server 已验证</strong>：<code>/v1/completions</code> 与 <code>/v1/chat/completions</code> 均在 NPU 上正常出词，多轮对话上下文传递正确，服务 6 秒就绪。</li>
+          <li>切换后端只用命令行参数 <code>-dev NPU0</code>；不加即回到 CPU，同一份二进制。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">二、关键数据</div>
+    <h2>性能：Qwen3-8B，单芯粒，同机对照</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>权重格式</th><th>板上权重</th><th>NPU 解码</th><th>NPU 预填充</th><th>CPU 解码</th><th>对比</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td>BF16（未量化）</td><td class="n">15.14 GB</td><td class="n">229.71</td><td class="n">46.28</td><td class="n">263.56</td><td class="win">NPU 快 1.15×</td></tr>
+          <tr><td>Q8_0</td><td class="n">15.14 GB</td><td class="n">229.73</td><td class="n">46.27</td><td class="n">139.74</td><td class="lose">NPU 慢 1.64×</td></tr>
+          <tr><td>Q4_K_M</td><td class="n">7.68 GB</td><td class="n">172.48</td><td class="n">46.26</td><td class="n">83.93</td><td class="lose">NPU 慢 2.05×</td></tr>
+        </tbody>
+        <caption>单位 ms/token。CPU 为同一台机器 32 线程。Q8_0 与 BF16 解码耗时几乎相同，因为 Q8_0 在板上同样以 bf16 驻留，两者板上字节数一致——实测与字节核算模型吻合。</caption>
+      </table>
+    </div>
+
+    <h2>精度：与 CPU 后端逐 token 比对</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>指标</th><th>BF16</th><th>Q8_0</th><th>Q4_K_M</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>困惑度（NPU）</td><td class="n">11.2218</td><td class="n">11.2471</td><td class="n">11.6056</td></tr>
+          <tr><td>困惑度（CPU 同模型）</td><td class="n">11.1418</td><td class="n">11.1957</td><td class="n">11.5564</td></tr>
+          <tr><td>ln 比值 ± 标准差</td><td class="n">0.0072±0.0040</td><td class="n">0.0046±0.0042</td><td class="n">0.0043±0.0051</td></tr>
+          <tr class="hl"><td>最大 KL 散度</td><td class="n">0.0050</td><td class="n">0.0889</td><td class="n">0.4007</td></tr>
+          <tr class="hl"><td>top-1 一致率</td><td class="n">99.49%</td><td class="n">98.31%</td><td class="n">96.78%</td></tr>
+        </tbody>
+        <caption>wikitext-2，10 个区块，CPU 后端跑同一份权重作为参照。两个量化版的 ln 比值不确定度大于差值本身，即统计上分不出高下；BF16 的差异可分辨（约 1.8 个标准差）但仅 0.7%，方向符合 bf16 矩阵单元的预期。</caption>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">三、优化历程</div>
+    <h2>Qwen3-0.6B 解码时延：549 → 59 ms/token</h2>
+    <div class="track">
+      <div class="step"><span class="s-n">基线</span><span class="s-t">首次端到端跑通<small>逐算子发射，每个作业独立下发</small></span><span class="s-v">549 ms</span></div>
+      <div class="step"><span class="s-n">第一轮</span><span class="s-t">权重预打包 + 整图录放 + 注意力分块<small>权重改按矩阵单元的读取顺序排列，整张计算图录制一次后重放</small></span><span class="s-v">82.6 ms</span></div>
+      <div class="step"><span class="s-n">第二轮</span><span class="s-t">解码缩行<small>激活先转 bf16 再喂矩阵单元，使矩阵指令从 16 行缩到 1 行</small></span><span class="s-v">—</span></div>
+      <div class="step"><span class="s-n">第三轮</span><span class="s-t">Q4_K 在线反量化 + 小算子拆行<small>4 位码由硬件展开，省去加载时转 bf16 的双倍带宽</small></span><span class="s-v">65 ms</span></div>
+      <div class="step"><span class="s-n">换平台</span><span class="s-t">迁移到每作业开销更低的机器<small>同一份代码，每作业开销 197.9 → 94.6 µs</small></span><span class="s-v">59 ms</span></div>
+    </div>
+    <div class="notes">
+      <div class="note">
+        <h3>瓶颈已定位到字节层面</h3>
+        <p>自建了板上权重字节核算工具。Qwen3-8B Q4_K_M 文件 4.67 GB，板上却占 7.68 GB —— 其中 Q6_K 只占 21% 的参数却吃掉 42% 的带宽，因为它被整个转成了 bf16。这个模型预测的解码时延与实测吻合。</p>
+      </div>
+      <div class="note">
+        <h3>下一步的两项已验证可行</h3>
+        <p>把反量化的 scale 从每个权重搬到累加器上，再把 4 位码的列分块开到 bf16 开不到的宽度，矩阵乘实测比现方案快 28%、比 bf16 快 2.2 倍；Q6_K 拆成两个 4 位平面可在精度持平下省 44% 字节，已用 6.23 亿个权重逐值验证。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">四、过程中解决的硬问题</div>
+    <div class="notes">
+      <div class="note">
+        <h3>编译器合同的 11 条硬约束</h3>
+        <p>自研编译链对 kernel 的写法有严格限制：片上缓冲 64 KB 上限、运行期行距必须 64 字节对齐、偏移里不能出现取模和整除、无掩码循环的上界写法、跨 lane 归约极贵等。全部整理成文档，每一条都是实际撞过的。</p>
+      </div>
+      <div class="note">
+        <h3>自己给编译器打补丁</h3>
+        <p>Q4_K 的分组大小与编译器的 fma 合同冲突，没有等上游，直接给 calcc 和 docc 打了本地补丁放宽该约束，使方案落地。后续改用新写法后这个补丁已不再需要。</p>
+      </div>
+      <div class="note">
+        <h3>一次归因纠偏</h3>
+        <p>某配置下整步 461 ms 而设备只占 226 ms，主机侧凭空多出 235 ms，一度怀疑是后端缺陷。换到另一台机器后设备时间几乎不变而主机侧开销归零——证明是平台问题而非代码问题。</p>
+      </div>
+      <div class="note">
+        <h3>掉驱动后一小时内恢复</h3>
+        <p>原开发机因重启进入测试内核而丢失 NPU 驱动。实测排查了全部 5 台机器（面板显示的状态并不可靠），迁移到可用机器并从零重建环境、重编、复现全部结果，约一小时完成。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">五、未完成与风险</div>
+    <div class="req">
+      <div class="req-head">
+        <span class="req-n">风险</span>
+        <span class="req-t">量化版解码时延尚未超过同机 CPU</span>
+        <span class="pill no">待攻</span>
+      </div>
+      <div class="req-body">
+        <ul>
+          <li>Q4_K_M 当前 172 ms vs CPU 84 ms。已验证的改动可再降约 15%，缺口要靠算子融合和双芯粒张量并行补，后者代价尚未评估。</li>
+          <li>实测发现换到低开销平台后 Q4_K_M 只从 181 降到 172，说明它受限于设备侧带宽而非发射开销，<strong>算子融合对它的收益会低于预期</strong>，优化重心应放在矩阵乘本身。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="req">
+      <div class="req-head">
+        <span class="req-n">缺口</span>
+        <span class="req-t">覆盖面：量化格式与模型架构</span>
+        <span class="pill part">部分</span>
+      </div>
+      <div class="req-body">
+        <ul>
+          <li>8 种量化格式代码已支持但未实际加载验证；IQ 系列未实现。</li>
+          <li>只验证过 Qwen3 架构。Llama、Gemma 等不同归一化位置、激活、位置编码模式的架构完全未试。</li>
+          <li>板卡资源紧张：全公司 5 台 NPU，当日仅 2 台健康可用。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">六、下一步</div>
+    <ol class="next">
+      <li><strong>矩阵乘优化落地</strong><small>把已验证的三项改动做进后端，并在新平台上重测收益倍数（原数据测自旧机器）。</small></li>
+      <li><strong>双芯粒张量并行评估</strong><small>这是真正可能让量化版超过 CPU 的一步，vllm-dope 已在同一模型上验证可行；需先测跨芯粒数据通路的实际代价。</small></li>
+      <li><strong>扩大覆盖面</strong><small>验证已声明支持的 8 种量化格式，补 IQ 系列，并引入非 Qwen 架构。</small></li>
+      <li><strong>代码入库</strong><small>目前仍在本地仓库，建议推到内网 Gitea 便于同事查阅与协作。</small></li>
+    </ol>
+  </section>
+
+  <footer>
+    数据来源：2026-11-10 在 KS1 单芯粒机器上的实测，性能与精度均为同机同口径。判卷使用 llama.cpp 自带的 KL 散度工具，CPU 后端跑同一份权重作为参照。
+  </footer>
+
+</div>

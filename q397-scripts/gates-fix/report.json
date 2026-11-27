@@ -1,0 +1,1369 @@
+{
+ "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts",
+ "seed": 0,
+ "gates": [
+  "ref",
+  "elf",
+  "audit",
+  "guard"
+ ],
+ "cases": [
+  {
+   "kernel": "gdn_conv_dec_c1536",
+   "family": "gdn",
+   "case": "t1_slot1",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 12,
+     "wide": 780
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        3072
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        9216,
+        18432
+       ]
+      ],
+      "state:w": [
+       [
+        9216,
+        18432
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        12288
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        3072
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.17,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_conv_dec_c1536",
+   "family": "gdn",
+   "case": "t5_nulls",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 60,
+     "wide": 2340
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        3072
+       ],
+       [
+        6144,
+        9216
+       ],
+       [
+        12288,
+        15360
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        9216,
+        36864
+       ]
+      ],
+      "state:w": [
+       [
+        9216,
+        36864
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        12288
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        3072
+       ],
+       [
+        8192,
+        11264
+       ],
+       [
+        16384,
+        19456
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.38,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_conv_dec_c1536",
+   "family": "gdn",
+   "case": "t3_clamp_shared",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 36,
+     "wide": 2268
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        9216
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        18432,
+        27648
+       ]
+      ],
+      "state:w": [
+       [
+        18432,
+        27648
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        12288
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        9216
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.38,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_conv_dec_c768",
+   "family": "gdn",
+   "case": "t1_slot1",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 6,
+     "wide": 390
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        1536
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        4608,
+        9216
+       ]
+      ],
+      "state:w": [
+       [
+        4608,
+        9216
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        6144
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        1536
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.11,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_conv_dec_c768",
+   "family": "gdn",
+   "case": "t5_nulls",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 30,
+     "wide": 1170
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        1536
+       ],
+       [
+        3072,
+        4608
+       ],
+       [
+        6144,
+        7680
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        4608,
+        18432
+       ]
+      ],
+      "state:w": [
+       [
+        4608,
+        18432
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        6144
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        1536
+       ],
+       [
+        5120,
+        6656
+       ],
+       [
+        10240,
+        11776
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.19,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_conv_dec_c768",
+   "family": "gdn",
+   "case": "t3_clamp_shared",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 18,
+     "wide": 1134
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        4608
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        9216,
+        13824
+       ]
+      ],
+      "state:w": [
+       [
+        9216,
+        13824
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        6144
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        4608
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.2,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_gnorm_hv4",
+   "family": "gdn",
+   "case": "t1",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 301
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        1024
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        256
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        1024
+       ]
+      ],
+      "z:r": [
+       [
+        0,
+        1024
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.1,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_gnorm_hv4",
+   "family": "gdn",
+   "case": "t2_small",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 592
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        2048
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        256
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        2048
+       ]
+      ],
+      "z:r": [
+       [
+        0,
+        1024
+       ],
+       [
+        2560,
+        3584
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.15,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_gnorm_hv4",
+   "family": "gdn",
+   "case": "t5",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 1465
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        5120
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        256
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        5120
+       ]
+      ],
+      "z:r": [
+       [
+        0,
+        1024
+       ],
+       [
+        2560,
+        3584
+       ],
+       [
+        5120,
+        6144
+       ],
+       [
+        7680,
+        8704
+       ],
+       [
+        10240,
+        11264
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.32,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_gnorm_hv8",
+   "family": "gdn",
+   "case": "t1",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 301
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        2048
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        256
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        2048
+       ]
+      ],
+      "z:r": [
+       [
+        0,
+        2048
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.1,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_gnorm_hv8",
+   "family": "gdn",
+   "case": "t2_small",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 592
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        4096
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        256
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        4096
+       ]
+      ],
+      "z:r": [
+       [
+        0,
+        2048
+       ],
+       [
+        3584,
+        5632
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.17,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_gnorm_hv8",
+   "family": "gdn",
+   "case": "t5",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 1465
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "out:w": [
+       [
+        0,
+        10240
+       ]
+      ],
+      "w:r": [
+       [
+        0,
+        256
+       ]
+      ],
+      "x:r": [
+       [
+        0,
+        10240
+       ]
+      ],
+      "z:r": [
+       [
+        0,
+        2048
+       ],
+       [
+        3584,
+        5632
+       ],
+       [
+        7168,
+        9216
+       ],
+       [
+        10752,
+        12800
+       ],
+       [
+        14336,
+        16384
+       ]
+      ]
+     },
+     "staging": {}
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 0.36,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_rec_dec_hv4_hk1",
+   "family": "gdn",
+   "case": "t1_slot1",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 4,
+     "wide": 9550
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "ba:r": [
+       [
+        0,
+        32
+       ]
+      ],
+      "gp:r": [
+       [
+        0,
+        128
+       ]
+      ],
+      "out:w": [
+       [
+        0,
+        1024
+       ]
+      ],
+      "qkv:r": [
+       [
+        0,
+        1536
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        262144,
+        524288
+       ]
+      ],
+      "state:w": [
+       [
+        262144,
+        524288
+       ]
+      ]
+     },
+     "staging": {
+      "0": [
+       8,
+       4,
+       2
+      ],
+      "1": [
+       8,
+       4,
+       2
+      ]
+     }
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 1.01,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_rec_dec_hv4_hk1",
+   "family": "gdn",
+   "case": "t5_nulls",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 20,
+     "wide": 28654
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "ba:r": [
+       [
+        0,
+        32
+       ],
+       [
+        1024,
+        1056
+       ],
+       [
+        2048,
+        2080
+       ]
+      ],
+      "gp:r": [
+       [
+        0,
+        128
+       ]
+      ],
+      "out:w": [
+       [
+        0,
+        5120
+       ]
+      ],
+      "qkv:r": [
+       [
+        0,
+        1536
+       ],
+       [
+        3328,
+        4864
+       ],
+       [
+        6656,
+        8192
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        262144,
+        1048576
+       ]
+      ],
+      "state:w": [
+       [
+        262144,
+        1048576
+       ]
+      ]
+     },
+     "staging": {
+      "0": [
+       24,
+       4,
+       6
+      ],
+      "1": [
+       24,
+       4,
+       6
+      ]
+     }
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 2.95,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_rec_dec_hv4_hk1",
+   "family": "gdn",
+   "case": "t3_clamp_shared",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 12,
+     "wide": 28622
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "ba:r": [
+       [
+        0,
+        32
+       ],
+       [
+        512,
+        544
+       ],
+       [
+        1024,
+        1056
+       ]
+      ],
+      "gp:r": [
+       [
+        0,
+        128
+       ]
+      ],
+      "out:w": [
+       [
+        0,
+        3072
+       ]
+      ],
+      "qkv:r": [
+       [
+        0,
+        4608
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        524288,
+        786432
+       ]
+      ],
+      "state:w": [
+       [
+        524288,
+        786432
+       ]
+      ]
+     },
+     "staging": {
+      "0": [
+       24,
+       4,
+       6
+      ],
+      "1": [
+       24,
+       4,
+       6
+      ]
+     }
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 2.98,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_rec_dec_hv8_hk2",
+   "family": "gdn",
+   "case": "t1_slot1",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 8,
+     "wide": 19086
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "ba:r": [
+       [
+        0,
+        32
+       ]
+      ],
+      "gp:r": [
+       [
+        0,
+        128
+       ]
+      ],
+      "out:w": [
+       [
+        0,
+        2048
+       ]
+      ],
+      "qkv:r": [
+       [
+        0,
+        3072
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        524288,
+        1048576
+       ]
+      ],
+      "state:w": [
+       [
+        524288,
+        1048576
+       ]
+      ]
+     },
+     "staging": {
+      "0": [
+       16,
+       4,
+       4
+      ],
+      "1": [
+       16,
+       4,
+       4
+      ]
+     }
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 2.02,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_rec_dec_hv8_hk2",
+   "family": "gdn",
+   "case": "t5_nulls",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 40,
+     "wide": 57294
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "ba:r": [
+       [
+        0,
+        32
+       ],
+       [
+        1024,
+        1056
+       ],
+       [
+        2048,
+        2080
+       ]
+      ],
+      "gp:r": [
+       [
+        0,
+        128
+       ]
+      ],
+      "out:w": [
+       [
+        0,
+        10240
+       ]
+      ],
+      "qkv:r": [
+       [
+        0,
+        3072
+       ],
+       [
+        6400,
+        9472
+       ],
+       [
+        12800,
+        15872
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        524288,
+        2097152
+       ]
+      ],
+      "state:w": [
+       [
+        524288,
+        2097152
+       ]
+      ]
+     },
+     "staging": {
+      "0": [
+       48,
+       4,
+       12
+      ],
+      "1": [
+       48,
+       4,
+       12
+      ]
+     }
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 5.72,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "gdn_rec_dec_hv8_hk2",
+   "family": "gdn",
+   "case": "t3_clamp_shared",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 24,
+     "wide": 57230
+    },
+    "audit": {
+     "ok": true,
+     "problems": [],
+     "spans": {
+      "ba:r": [
+       [
+        0,
+        32
+       ],
+       [
+        512,
+        544
+       ],
+       [
+        1024,
+        1056
+       ]
+      ],
+      "gp:r": [
+       [
+        0,
+        128
+       ]
+      ],
+      "out:w": [
+       [
+        0,
+        6144
+       ]
+      ],
+      "qkv:r": [
+       [
+        0,
+        9216
+       ]
+      ],
+      "sidx:r": [
+       [
+        0,
+        64
+       ]
+      ],
+      "state:r": [
+       [
+        1048576,
+        1572864
+       ]
+      ],
+      "state:w": [
+       [
+        1048576,
+        1572864
+       ]
+      ]
+     },
+     "staging": {
+      "0": [
+       48,
+       4,
+       12
+      ],
+      "1": [
+       48,
+       4,
+       12
+      ]
+     }
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 5.62,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts"
+  }
+ ],
+ "mutate": []
+}

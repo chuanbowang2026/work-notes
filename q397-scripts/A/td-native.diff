@@ -1,0 +1,52 @@
+diff --git a/python/torch_dope/native_moe.py b/python/torch_dope/native_moe.py
+index 994c9a9..42acc39 100644
+--- a/python/torch_dope/native_moe.py
++++ b/python/torch_dope/native_moe.py
+@@ -66,7 +66,7 @@ gate_up 与 down 之间插一次交换（XE1）、down 之后再一次（XE2）
+   :func:`tp_dnp`（``moe_dnp_k{I}_n{n2_c}``）、:func:`tp_comb`（``moe_comb_h{n2_c}_k{k}``，
+   token 数补到 16 的倍数）。
+ 
+-FP8（W8A16、块 scale，``tp_plan(kind="fp8")``）：同样几段，件名带 ``_fp8``（加权求和共用），gate_up、down
++FP8（W8A16、块 scale，``tp_plan(kind="fp8")``；W8A8 是 ``kind="w8a8"``、件名带 ``_w8``）：同样几段，件名带 ``_fp8``（加权求和共用），gate_up、down
+ 另收摊开的 f32 scale（各段的 ``w13s``、``w2s``）。
+ 
+ 每一列的运算序列与单芯粒逐元素相同（列块只决定哪一块里算哪几列），切开再拼回来与单芯粒的
+@@ -724,8 +724,8 @@ class TpTables:
+ def tp_kernel_names(
+     path: str, tokens: int, topk: int, hidden: int, inter: int, inter_full: int, n2: int, kind: str = "bf16"
+ ) -> tuple[str, ...]:
+-    """切开的专家用的件名（见模块文档）；FP8 的 gate_up、down 是 ``moe_*_fp8_*``，加权求和与 bf16 共用。"""
+-    q = "_fp8" if kind == "fp8" else ""
++    """切开的专家用的件名（见模块文档）；FP8 的 gate_up、down 是 ``moe_*_fp8_*``（W8A8 是 ``moe_*_w8_*``），加权求和与 bf16 共用。"""
++    q = {"fp8": "_fp8", "w8a8": "_w8"}.get(kind, "")
+     if path == "decode":
+         return (
+             f"moe_gu{q}_r{tokens}_t{topk}_k{hidden}_i{inter}",
+@@ -748,7 +748,8 @@ def tp_plan(
+     """切开的一层专家这一步走不走原生：走回 :class:`TpPlan`，不走回 ``None``（记原因，op ``tp_experts``）。
+ 
+     在开成组发射之前调（几颗芯粒都发得出才走）。不查提供者表（见模块文档）。``kind`` 是 ``"bf16"`` 或
+-    ``"fp8"``（W8A16：E4M3 的码与每 128 个 k、每列一个的 f32 scale，FlagGems ``pack_experts_fp8`` 的版式）。
++    ``"fp8"``（W8A16：E4M3 的码与每 128 个 k、每列一个的 f32 scale，FlagGems ``pack_experts_fp8`` 的版式）
++    或 ``"w8a8"``（激活现场量化、码按 TU 八位块序，dopekern ``w8a8.rs`` 的版式；scale 同样是每列一个的 f32）。
+     """
+     mode = _options.native_mode()
+     if mode == "off" or x.dim() != 2 or x.shape[0] == 0:
+@@ -757,7 +758,7 @@ def tp_plan(
+     tokens, hidden = int(x.shape[0]), int(x.shape[1])
+     topk = int(topk_ids.shape[-1])
+     if (
+-        kind not in ("bf16", "fp8")
++        kind not in ("bf16", "fp8", "w8a8")
+         or x.dtype != torch.bfloat16
+         or topk_weights.dtype != torch.float32
+         or topk_ids.dtype != torch.int32
+@@ -799,7 +800,7 @@ def tp_plan(
+ 
+ def _weights(plan: TpPlan, w: torch.Tensor, scales: torch.Tensor | None) -> list[int]:
+     """权重的指针：bf16 是打包表一根；FP8 是码、scale 两根（scale 要是 f32、连续）。"""
+-    if plan.kind != "fp8":
++    if plan.kind not in ("fp8", "w8a8"):
+         return [w.data_ptr()]
+     if scales is None or scales.dtype != torch.float32 or not scales.is_contiguous():
+         raise ValueError("FP8 的切开的专家要 f32、连续的 scale（pack_experts_fp8 摊开的那份换成 f32）")

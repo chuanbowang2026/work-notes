@@ -1,0 +1,83 @@
+{
+ "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-A/target/dopekern/artifacts",
+ "seed": 0,
+ "gates": [
+  "ref",
+  "guard"
+ ],
+ "cases": [
+  {
+   "kernel": "moe_dn_w8_r1_t10_k1024_n256",
+   "family": "moe",
+   "case": "edge_e16_h256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 3.69,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-A/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "moe_dn_w8_r1_t10_k1024_n256",
+   "family": "moe",
+   "case": "clamp_e16_h256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 3.93,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-A/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "moe_dn_w8_r1_t10_k1024_n256",
+   "family": "moe",
+   "case": "edge_e16_h256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 3.76,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-A/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "moe_dn_w8_r1_t10_k1024_n256",
+   "family": "moe",
+   "case": "clamp_e16_h256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "guard": {
+     "ok": true,
+     "problems": []
+    }
+   },
+   "notes": [],
+   "seconds": 3.8,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-A/target/dopekern/artifacts-check"
+  }
+ ],
+ "mutate": []
+}

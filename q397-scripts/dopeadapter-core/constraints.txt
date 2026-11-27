@@ -1,0 +1,22 @@
+# 开发/CI 依赖锁定：pip install -e ".[dev]" -c constraints.txt（make venv 与 CI 都走这一条）。
+# 这份文件锁 dev extra 的传递依赖。更新流程：改 pyproject 的 extra → 在新建的 venv 里重装 → 按下面两步回写：
+#   1. 在装了 dev 的新 venv 里 pip freeze --exclude-editable，结果就是新的内容，大小写与排序照 freeze 的原样
+#   2. 回写后，用 uv 在 3.10 与 3.12（Linux x86_64）各验一次可解析：
+#        uv pip compile pyproject.toml --extra dev -c constraints.txt \
+#          --python-version <3.10 或 3.12> --python-platform x86_64-unknown-linux-gnu -o <输出文件>
+ast_serialize==0.11.2
+clang-format==22.1.8
+execnet==2.1.2
+iniconfig==2.3.0
+librt==0.15.0
+maturin==1.15.0
+mypy==2.3.1
+mypy_extensions==1.1.0
+packaging==26.3
+pathspec==1.1.1
+pluggy==1.6.0
+Pygments==2.21.0
+pytest==9.1.1
+pytest-xdist==3.8.0
+ruff==0.16.8
+typing_extensions==4.16.0

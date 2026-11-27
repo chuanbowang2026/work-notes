@@ -1,0 +1,1 @@
+{"version":1,"kernel":"gdn_attn_gate_h32","kernel_id":"0xb322153d","words":["ptr","ptr","ptr","u32","u32_high","u32","u32_high"],"launch":[],"aligned_args":[4],"f32_args":[],"preconditions":[]}

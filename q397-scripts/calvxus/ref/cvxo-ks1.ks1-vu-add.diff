@@ -1,0 +1,93 @@
+diff --git a/README.md b/README.md
+index 3759145..a0c4e52 100644
+--- a/README.md
++++ b/README.md
+@@ -35,7 +35,13 @@ cvxo run sdpa_causal.cvxo --func sdpa_head_causal --arg 0=q.bin --arg 1=k.bin --
+ - `m.mma`：每个输出元素从 acc 出发，K 升序，乘、加各舍入一次；前导维是 batch。
+   numeric_env 带 `accumulation = aligned16`（KS1 TU）⇒ K 每 16 一块，块内各积舍到 2^(E − 23)（E = 块里最大积的指数），各块与 acc 精确相加（大整数），
+   末了舍成 f32 一次，两处都按 rounding_mode（`rnu` = 就近、正中间往 +∞）；golden `ks1_tu_*` 是上板读回（npu1 / npu3，2026-10-28）。
++  每加一块时，累加器与这块的和里绝对值大的那个 ≥ 2 ⇒ 和先按 rounding_mode 舍到 2⁻³⁰ 的整数倍（KS1 的加法器，与下面 VU 的 f32 加减同一条；
++  16 芯粒卡 ds41 hc_mixes 记录，2026-10-30）。
+ - 逐元素 f32 加 / 减 / 乘带 `numeric_env` 时按它的 `rounding_mode` 舍（`rnu` = KS1 VU，2026-10-28 npu2 上板逐位）；别的运算只有本来精确的（取反、取大小、copysign）收非 RNE。
++  `rnu` 的 f32 加 / 减（`vec.reduce sum` 每步同样）照 KS1 VU 的加法器：绝对值大的那个加数 ≥ 2 时，精确和先按 rnu 舍到 2⁻³⁰ 的整数倍、
++  再舍；小于 2 时照 IEEE。与 IEEE 只差在精确值比某个正中间低、差距不到 2⁻³¹ 时（板上当成正中间、往 +∞ 舍，数值上大 1 个最低位）。
++  依据：16 芯粒卡 DeviceRT 130cb3e2 上 calBLAS `probe_ks1_addsub` 的 8192 个结果（IEEE 差 450 个，此模型差 27 个，都在大的那个 ∈ [2, 4)），
++  npu-03 W3 的 167 个 ds41 用例全部对上（2026-10-30）。
+ - `vec.bitcast`：同形、同位宽，位原样。
+ - `vec.reduce` 从 `init` 出发沿轴升序；超越函数用宿主 libm 的 float 版本，`rsqrt = 1 / sqrt(x)`。
+ - 整数按宽度取模，index 64 位；整数除零、有符号 MIN / -1、view 越界 ⇒ 执行失败。
+diff --git a/src/machine/aligned.rs b/src/machine/aligned.rs
+index 4f6c774..5ce0275 100644
+--- a/src/machine/aligned.rs
++++ b/src/machine/aligned.rs
+@@ -1,5 +1,7 @@
+ //! ⭐ `m.mma` 的 `accumulation = aligned16`（KS1 TU，2026-10-28 上板逐位）：K 每 16 一块，块内每个积舍到 2^(E − 23) 的整数倍
+ //! （E = 块里绝对值最大的积的指数），各块与 acc 精确相加，末了舍成 f32 一次；两处舍入都按 numeric_env 的 rounding_mode。
++//! 每加一块，累加器与这块的和里绝对值大的那个 ≥ 2 时，和先舍到 2^−30 的整数倍（KS1 的加法器，与 VU 的 f32 加减同一条：
++//! 16 芯粒卡 2026-10-30 ds41 hc_mixes 三层同串的读回，180 次调用里此模型对 176 次，原模型 159 次）。
+ //!
+ //! 精确和用大整数，单位 2^−[`Exact::LSB`]：f32 × f32 的积最小 2^−298，块的格 2^(E − 23) ≥ 2^−321。
+ use num_bigint::BigInt;
+@@ -63,9 +65,16 @@ impl Exact {
+         }
+         let Some(top) = products.iter().map(|p| p.abs()).filter(|&p| p > 0.0).reduce(f64::max) else { return Ok(()) };
+         let grid = Self::pow2(top.log2().floor() as i32 - 23);
++        let before = self.0.clone();
+         for &p in products {
+             self.0 += round.quotient(&Self::units(p), &grid) * &grid;
+         }
++        // 两个加数（进来的累加器、这一块的和）里绝对值大的那个 ≥ 2 ⇒ 和先按 rounding_mode 舍到 2^−30 的整数倍（同 VU 的 f32 加法器）
++        let two = Self::pow2(1);
++        if before.magnitude() >= two.magnitude() || (&self.0 - &before).magnitude() >= two.magnitude() {
++            let q = Self::pow2(-30);
++            self.0 = round.quotient(&self.0, &q) * &q;
++        }
+         Ok(())
+     }
+ 
+diff --git a/src/machine/arith.rs b/src/machine/arith.rs
+index 3336b95..b239230 100644
+--- a/src/machine/arith.rs
++++ b/src/machine/arith.rs
+@@ -140,6 +140,8 @@ impl Ew {
+     pub fn rounded(self, round: Round, x: &[Num]) -> Result<Num, Fault> {
+         let (a, b) = (f64::from(x[0].f32()), || f64::from(x[1].f32()));
+         Ok(Num::F(match self {
++            Self::Add if round == Round::Rnu => round.f32(ks1_sum(a, b())),
++            Self::Sub if round == Round::Rnu => round.f32(ks1_sum(a, -b())),
+             Self::Add => round.f32(a + b()),
+             Self::Sub => round.f32(a - b()),
+             Self::Mul => round.f32(a * b()),
+@@ -296,6 +298,7 @@ impl ReduceKind {
+             (a, b) => {
+                 let (a, b) = (a.f32(), b.f32());
+                 Num::F(match self {
++                    Self::Sum if round == Round::Rnu => round.f32(ks1_sum(f64::from(a), f64::from(b))),
+                     Self::Sum if round != Round::Rne => round.f32(f64::from(a) + f64::from(b)),
+                     Self::Prod if round != Round::Rne => round.f32(f64::from(a) * f64::from(b)),
+                     Self::Sum => a + b,
+@@ -488,6 +491,24 @@ impl Scalar {
+     }
+ }
+ 
++/// KS1 VU 的 f32 加减（`rnu`）。`a`、`b` 是两个加数（减法的 `b` 已取反）。
++/// 绝对值大的那个加数 ≥ 2 时，精确和先按 rnu 舍到 2⁻³⁰ 的整数倍，再由调用方按 rnu 舍回 f32；小于 2 时照 IEEE。TU 的累加同一条（`aligned.rs`）。
++/// 与 IEEE 只差在精确值比某个平局低、差距不到 2⁻³¹ 的时候：板上当成平局、往 +∞ 舍，大 1 个最低位（数值上往 +∞）。
++/// 依据：16 芯粒卡 DeviceRT 130cb3e2，calBLAS probe_ks1_addsub 的 8192 个结果，此模型差 27 个，都在大的那个 ∈ [2, 4)（这一段板上有时照 IEEE），IEEE 差 450 个。
++fn ks1_sum(a: f64, b: f64) -> f64 {
++    let (big, small) = if a.abs() >= b.abs() { (a, b) } else { (b, a) };
++    // |big| ≥ 2^22：small 落不到离平局 2^-30 以内，与 IEEE 同；big 的指数 ≤ 0：IEEE（带 sticky）
++    if !a.is_finite() || !b.is_finite() || !(2.0..4_194_304.0).contains(&big.abs()) {
++        return a + b;
++    }
++    // big 是 2^-30 的整数倍（最低位 ≥ 2^-22），所以只对 small 按 rnu 舍到 2^-30（t − ⌊t⌋ 精确）；和不超过 big 的指数 + 32 位，在 f64 里精确
++    let q = 2f64.powi(-30);
++    let t = small / q;
++    let (f, frac) = (t.floor(), t - t.floor());
++    let units = if frac >= 0.5 { f + 1.0 } else { f };
++    big + units * q
++}
++
+ /// f32 ⇒（尾数 ∈ [0.5, 1)，指数）：x = 尾数 · 2^指数；0、inf、NaN ⇒ (x, 0)。
+ #[must_use]
+ pub fn frexp(x: f32) -> (f32, i64) {

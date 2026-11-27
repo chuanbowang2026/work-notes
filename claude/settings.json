@@ -1,0 +1,9 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://localhost:8080",
+    "ANTHROPIC_AUTH_TOKEN": "b2c37e2f069fb2df180caa43dbc905ae945108040b6ff2a3d759c0ee34bf80fa"
+  },
+  "model": "opus",
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark"
+}

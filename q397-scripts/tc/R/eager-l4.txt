@@ -1,0 +1,114 @@
+=== b1
+发射 874 次，设备合计 483.4 ms（÷1 步 = 483.36 ms/步）
+  族 linear                148.0 次/步  设备    80.49 ms/步  每次   543.8 us
+  族 mm(Triton)            107.0 次/步  设备    66.24 ms/步  每次   619.1 us
+  族 gdn                    81.0 次/步  设备    54.10 ms/步  每次   667.8 us
+  族 norm                   99.0 次/步  设备    48.36 ms/步  每次   488.5 us
+  族 rows_from_blocks       83.0 次/步  设备    38.64 ms/步  每次   465.6 us
+  族 other                  60.0 次/步  设备    37.98 ms/步  每次   633.1 us
+  族 copy                   70.0 次/步  设备    32.44 ms/步  每次   463.4 us
+  族 moe_gu                 40.0 次/步  设备    26.90 ms/步  每次   672.6 us
+  族 moe_dn                 40.0 次/步  设备    24.51 ms/步  每次   612.7 us
+  族 moe_route              36.0 次/步  设备    21.75 ms/步  每次   604.1 us
+  族 silu                   36.0 次/步  设备    16.91 ms/步  每次   469.6 us
+  族 moe_other              32.0 次/步  设备    15.12 ms/步  每次   472.6 us
+  族 elementwise            24.0 次/步  设备    11.34 ms/步  每次   472.3 us
+  族 attention               9.0 次/步  设备     4.32 ms/步  每次   480.4 us
+  族 rotary                  9.0 次/步  设备     4.26 ms/步  每次   473.2 us
+  mm_tile_kernel                                     99.0 次/步  设备    51.59 ms/步  每次   521.1 us  主机每次   748.8 us
+  fused_add_rms_norm_windows_kernel                  72.0 次/步  设备    35.35 ms/步  每次   490.9 us  主机每次   614.4 us
+  linear_w8_r1_k4096                                 64.0 次/步  设备    32.15 ms/步  每次   502.3 us  主机每次   697.5 us
+  moe_route_sm_e512_k10                              36.0 次/步  设备    21.75 ms/步  每次   604.1 us  主机每次   796.1 us
+  moe_gu_w8t_r1_t10_k4096_i64                        32.0 次/步  设备    17.17 ms/步  每次   536.4 us  主机每次   782.8 us
+  gdn_rec_dec_hv4_hk1                                24.0 次/步  设备    16.74 ms/步  每次   697.7 us  主机每次   980.3 us
+  moe_dn_w8t_r1_t10_k1024_n256                       32.0 次/步  设备    16.72 ms/步  每次   522.6 us  主机每次   781.3 us
+  rows_from_blocks_xr                                36.0 次/步  设备    16.53 ms/步  每次   459.0 us  主机每次   604.5 us
+  linear_w8_r1_k8192                                 32.0 次/步  设备    15.96 ms/步  每次   498.8 us  主机每次   674.1 us
+  moe_tail_xe2b                                      32.0 次/步  设备    15.12 ms/步  每次   472.6 us  主机每次   646.8 us
+  linear_w8_r1_k1024                                 32.0 次/步  设备    15.11 ms/步  每次   472.3 us  主机每次   691.0 us
+  silu_and_mul_kernel                                32.0 次/步  设备    14.81 ms/步  每次   462.8 us  主机每次   675.3 us
+  rows_from_blocks_xe1                               32.0 次/步  设备    14.66 ms/步  每次   458.2 us  主机每次   618.0 us
+  mm_tile_loop_kernel                                 8.0 次/步  设备    14.65 ms/步  每次  1831.2 us  主机每次  2351.5 us
+  gdn_gnorm_hv4                                      27.0 次/步  设备    13.23 ms/步  每次   490.0 us  主机每次   724.3 us
+  rms_norm_windows_kernel                            27.0 次/步  设备    13.01 ms/步  每次   482.0 us  主机每次   764.2 us
+  draft_argmax_kernel                                 8.0 次/步  设备    12.74 ms/步  每次  1592.5 us  主机每次  1908.6 us
+  gdn_conv_dec_c768                                  24.0 次/步  设备    11.42 ms/步  每次   475.7 us  主机每次   738.3 us
+  linear_f8kp_k4096                                  12.0 次/步  设备    10.96 ms/步  每次   913.4 us  主机每次  1173.0 us
+  gdn_rec_pf_hv4_hk1                                  3.0 次/步  设备    10.55 ms/步  每次  3515.4 us  主机每次  4281.6 us
+  _flat_copy_kernel                                  18.0 次/步  设备     8.28 ms/步  每次   460.1 us  主机每次   961.8 us
+  gather_words_kernel                                16.0 次/步  设备     7.54 ms/步  每次   471.4 us  主机每次   770.2 us
+  _flat_copy_loop_kernel                             16.0 次/步  设备     7.38 ms/步  每次   461.1 us  主机每次   753.3 us
+  add_func_noalpha_kernel_rank_1                     15.0 次/步  设备     7.00 ms/步  每次   466.8 us  主机每次   903.8 us
+  _copy_kernel_kernel_rank_1                         15.0 次/步  设备     6.82 ms/步  每次   455.0 us  主机每次   889.2 us
+  moe_gu_w8t_r16_t10_k4096_i64                        4.0 次/步  设备     5.88 ms/步  每次  1470.9 us  主机每次  2056.7 us
+  _copy_kernel_kernel_rank_2                         12.0 次/步  设备     5.77 ms/步  每次   480.8 us  主机每次   858.6 us
+  moe_dn_w8t_r16_t10_k1024_n256                       4.0 次/步  设备     4.53 ms/步  每次  1133.6 us  主机每次  1721.9 us
+  kernel_decode_heads                                 8.0 次/步  设备     4.40 ms/步  每次   550.5 us  主机每次  1111.7 us
+  kernel                                              9.0 次/步  设备     4.36 ms/步  每次   485.0 us  主机每次   913.4 us
+  attn_gate_mul                                       9.0 次/步  设备     4.32 ms/步  每次   480.4 us  主机每次   857.9 us
+  rotary_groups_kernel                                9.0 次/步  设备     4.26 ms/步  每次   473.2 us  主机每次   876.1 us
+  index_select_rows_kernel                            9.0 次/步  设备     4.20 ms/步  每次   467.1 us  主机每次  1108.5 us
+  linear_f8kp_k8192                                   4.0 次/步  设备     4.16 ms/步  每次  1041.2 us  主机每次  1445.1 us
+  rows_from_blocks_xe2                                8.0 次/步  设备     3.97 ms/步  每次   496.2 us  主机每次   786.7 us
+  moe_gu_w8t_r8_t10_k4096_i64                         4.0 次/步  设备     3.85 ms/步  每次   963.7 us  主机每次  1541.7 us
+  cat_copy_func_kernel_rank_1                         8.0 次/步  设备     3.72 ms/步  每次   464.5 us  主机每次   749.8 us
+  moe_dn_w8t_r8_t10_k1024_n256                        4.0 次/步  设备     3.25 ms/步  每次   812.4 us  主机每次  1401.0 us
+  gdn_conv_pf_c768                                    3.0 次/步  设备     2.16 ms/步  每次   719.5 us  主机每次  1449.0 us
+  linear_f8kp_k1024                                   4.0 次/步  设备     2.14 ms/步  每次   533.8 us  主机每次   938.3 us
+=== b4
+发射 1086 次，设备合计 850.9 ms（÷1 步 = 850.93 ms/步）
+  族 linear                176.0 次/步  设备   120.71 ms/步  每次   685.8 us
+  族 gdn                    81.0 次/步  设备   105.25 ms/步  每次  1299.4 us
+  族 moe_gu                 36.0 次/步  设备    98.65 ms/步  每次  2740.3 us
+  族 rows_from_blocks      105.0 次/步  设备    95.72 ms/步  每次   911.7 us
+  族 copy                  175.0 次/步  设备    82.08 ms/步  每次   469.0 us
+  族 other                  64.0 次/步  设备    67.34 ms/步  每次  1052.1 us
+  族 mm(Triton)            107.0 次/步  设备    66.98 ms/步  每次   626.0 us
+  族 norm                   99.0 次/步  设备    55.22 ms/步  每次   557.8 us
+  族 elementwise           110.0 次/步  设备    52.26 ms/步  每次   475.1 us
+  族 moe_dn                 36.0 次/步  设备    52.20 ms/步  每次  1450.1 us
+  族 moe_route              36.0 次/步  设备    24.17 ms/步  每次   671.4 us
+  族 silu                   36.0 次/步  设备    17.66 ms/步  每次   490.5 us
+  族 moe_other               8.0 次/步  设备     4.49 ms/步  每次   561.3 us
+  族 rotary                  9.0 次/步  设备     4.36 ms/步  每次   484.8 us
+  族 attention               8.0 次/步  设备     3.83 ms/步  每次   478.6 us
+  moe_gup_w8_k4096_i64                                4.0 次/步  设备    76.60 ms/步  每次 19150.4 us  主机每次 19855.6 us
+  mm_tile_kernel                                     99.0 次/步  设备    52.13 ms/步  每次   526.6 us  主机每次   792.2 us
+  rows_from_blocks_xe1                                8.0 次/步  设备    46.47 ms/步  每次  5808.7 us  主机每次  6116.5 us
+  _copy_kernel_kernel_rank_2                         96.0 次/步  设备    45.11 ms/步  每次   469.9 us  主机每次   626.7 us
+  linear_w8_r4_k4096                                 84.0 次/步  设备    44.86 ms/步  每次   534.1 us  主机每次   677.5 us
+  fused_add_rms_norm_windows_kernel                  72.0 次/步  设备    40.79 ms/步  每次   566.6 us  主机每次   688.5 us
+  draft_argmax_kernel                                 8.0 次/步  设备    39.87 ms/步  每次  4983.6 us  主机每次  5301.9 us
+  gdn_rec_pf_hv4_hk1                                  3.0 次/步  设备    39.65 ms/步  每次 13216.9 us  主机每次 14037.1 us
+  gdn_rec_dec_hv4_hk1                                24.0 次/步  设备    33.20 ms/步  每次  1383.5 us  主机每次  1654.0 us
+  moe_dnp_w8_k1024_n256                               4.0 次/步  设备    32.12 ms/步  每次  8030.4 us  主机每次  8677.4 us
+  linear_f8kp_k4096                                  12.0 次/步  设备    24.79 ms/步  每次  2066.0 us  主机每次  2353.0 us
+  moe_route_sm_e512_k10                              36.0 次/步  设备    24.17 ms/步  每次   671.4 us  主机每次   851.6 us
+  _copy_kernel_kernel_rank_1                         44.0 次/步  设备    20.19 ms/步  每次   458.9 us  主机每次   742.3 us
+  add_func_noalpha_kernel_rank_1                     43.0 次/步  设备    20.16 ms/步  每次   468.9 us  主机每次   714.9 us
+  moe_gu_w8t_r4_t10_k4096_i64                        28.0 次/步  设备    19.94 ms/步  每次   712.0 us  主机每次   950.1 us
+  moe_dn_w8t_r4_t10_k1024_n256                       28.0 次/步  设备    17.99 ms/步  每次   642.7 us  主机每次   894.0 us
+  rows_from_blocks_xr                                36.0 次/步  设备    17.14 ms/步  每次   476.1 us  主机每次   620.5 us
+  rows_from_blocks_xe2                               32.0 次/步  设备    16.78 ms/步  每次   524.4 us  主机每次   673.9 us
+  mul_func_kernel_rank_2                             32.0 次/步  设备    16.00 ms/步  每次   500.0 us  主机每次   648.4 us
+  silu_and_mul_cols_kernel                           32.0 次/步  设备    15.85 ms/步  每次   495.3 us  主机每次   606.8 us
+  linear_w8_r4_k8192                                 28.0 次/步  设备    15.60 ms/步  每次   557.1 us  主机每次   738.5 us
+  gdn_gnorm_hv4                                      27.0 次/步  设备    15.52 ms/步  每次   574.6 us  主机每次   808.9 us
+  mm_tile_loop_kernel                                 8.0 次/步  设备    14.85 ms/步  每次  1856.7 us  主机每次  2370.0 us
+  sigmoid_forward_kernel_rank_1                      32.0 次/步  设备    14.61 ms/步  每次   456.6 us  主机每次   643.7 us
+  rms_norm_windows_kernel                            27.0 次/步  设备    14.43 ms/步  每次   534.4 us  主机每次   817.1 us
+  linear_w8_r4_k1024                                 28.0 次/步  设备    12.99 ms/步  每次   464.0 us  主机每次   629.3 us
+  rows_from_blocks_xg                                24.0 次/步  设备    12.60 ms/步  每次   525.2 us  主机每次   692.9 us
+  gdn_conv_dec_c768                                  24.0 次/步  设备    12.26 ms/步  每次   510.9 us  主机每次   781.0 us
+  linear_f8kp_k8192                                   4.0 次/步  设备    11.76 ms/步  每次  2939.3 us  主机每次  3581.4 us
+  _flat_copy_loop_kernel                             16.0 次/步  设备     7.92 ms/步  每次   495.2 us  主机每次   701.5 us
+  gather_words_kernel                                16.0 次/步  设备     7.60 ms/步  每次   475.0 us  主机每次   703.8 us
+  _flat_copy_kernel                                  11.0 次/步  设备     5.12 ms/步  每次   465.3 us  主机每次  1271.8 us
+  gdn_conv_pf_c768                                    3.0 次/步  设备     4.62 ms/步  每次  1540.0 us  主机每次  2354.9 us
+  kernel_decode_heads                                 8.0 次/步  设备     4.57 ms/步  每次   570.9 us  主机每次  1085.9 us
+  kernel                                              9.0 次/步  设备     4.39 ms/步  每次   487.9 us  主机每次   901.3 us
+  rotary_groups_kernel                                9.0 次/步  设备     4.36 ms/步  每次   484.8 us  主机每次   971.9 us
+  index_select_rows_kernel                            9.0 次/步  设备     4.21 ms/步  每次   468.0 us  主机每次   937.4 us
+  linear_w8_r1_k4096                                  8.0 次/步  设备     4.02 ms/步  每次   502.7 us  主机每次   916.8 us
+  attn_gate_mul                                       8.0 次/步  设备     3.83 ms/步  每次   478.6 us  主机每次   837.2 us
+  gather_block_table_kernel                           8.0 次/步  设备     3.76 ms/步  每次   469.8 us  主机每次   788.6 us

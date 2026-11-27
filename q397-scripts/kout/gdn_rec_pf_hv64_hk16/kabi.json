@@ -1,0 +1,1 @@
+{"version":1,"kernel":"gdn_rec_pf_hv64_hk16","kernel_id":"0x5ff2d467","words":["ptr","ptr","ptr","ptr","ptr","ptr","ptr","ptr","u32","u32_high","u32","u32_high","u32","u32_high","u32","u32_high","u32","u32_high","u32","u32_high"],"launch":[],"aligned_args":[10,11,13],"f32_args":[],"preconditions":[]}

@@ -1,0 +1,416 @@
+diff --git a/tests/test_standins_cases.py b/tests/test_standins_cases.py
+index b68d0d3..1b4dd43 100644
+--- a/tests/test_standins_cases.py
++++ b/tests/test_standins_cases.py
+@@ -72,10 +72,10 @@ def test_the_coverage_guard_has_teeth() -> None:
+     assert contradictions(synthetic([], {"made_up": "原因"}))
+ 
+ 
+-def test_there_are_twenty_two_standins_with_distinct_names() -> None:
+-    """基础路径九个，n-gram 投机解码八个，DFlash 起草器一个（准备起草的输入），取词前改 logits 的处理器四个。"""
++def test_there_are_twenty_three_standins_with_distinct_names() -> None:
++    """基础路径九个，n-gram 投机解码八个，DFlash 起草器一个（准备起草的输入），取词前改 logits 的处理器四个，M-RoPE 位置准备一个。"""
+     names = [standin.name for standin in STANDINS]
+-    assert len(names) == len(set(names)) == 22
++    assert len(names) == len(set(names)) == 23
+ 
+ 
+ @pytest.mark.parametrize("standin", STANDINS, ids=lambda standin: standin.name)
+diff --git a/tests/test_worker_device.py b/tests/test_worker_device.py
+index 02c510f..fd67d63 100644
+--- a/tests/test_worker_device.py
++++ b/tests/test_worker_device.py
+@@ -466,7 +466,7 @@ def test_the_ledger_standin_state_is_the_retired_flag_of_every_registry_entry(ba
+     )["standin"]
+     assert ledger["替身状态"] == {row["name"]: {"retired": row["retired"]} for row in registry}
+     # 18 个之上是取词之前改 logits 的四个（偏置、惩罚、计数、坏词）：登记表加减替身是有意的动作，数变了要改这里
+-    assert len(ledger["替身状态"]) == 22
++    assert len(ledger["替身状态"]) == 23
+     # 撤了的四个（块表聚集、槽位映射、位置与序列长度、采到几个与拒了几个）：撤除是有意的动作，名单变了要改这里
+     retired = {name for name, entry in ledger["替身状态"].items() if entry["retired"]}
+     assert retired == {
+diff --git a/vllm_dope/layers/__init__.py b/vllm_dope/layers/__init__.py
+index 74ffabb..597f8a2 100644
+--- a/vllm_dope/layers/__init__.py
++++ b/vllm_dope/layers/__init__.py
+@@ -106,6 +106,7 @@ def register_oot_implementations() -> None:
+         "vllm_dope.layers.fused_moe_method"
+     )  # MoE 方法（树外平台必须自己给，见该模块头注），不是融合批、没有开关
+     importlib.import_module("vllm_dope.layers.moe_routing")  # MoE 路由两算子按 vLLM 的 schema 登记进 torch.ops._moe_C
++    importlib.import_module("vllm_dope.layers.gdn")  # Qwen3.5 的 GDN 层整层换（核心走原生库；设备上没有能退回的 Triton 件），不是融合批、没有开关
+     importlib.import_module(
+         "vllm_dope.layers.moe_forward_cpu"
+     )  # `vllm::moe_forward`（与共享专家变体）补 CPU 的分派：参照驱动的 CPU 那一遍对 MoE 模型才跑得了；设备那份是 vLLM 自己的，不碰
+diff --git a/vllm_dope/layers/gdn.py b/vllm_dope/layers/gdn.py
+new file mode 100644
+index 0000000..8f77f8f
+--- /dev/null
++++ b/vllm_dope/layers/gdn.py
+@@ -0,0 +1,139 @@
++"""Qwen3.5 的 GDN 层（Gated DeltaNet，线性注意力）在本平台上的实现：核心走原生算子库（torch-dope 的 `native_gdn` ⇒ dopekern 的 kernels-gdn）。
++
++为什么整层换：vLLM 0.32 的 `QwenGatedDeltaNetAttention` 在树外平台上落到 `forward_cuda`，核心是 FLA 的 Triton 件
++（`fused_recurrent_gated_delta_rule_packed_decode`、`chunk_gated_delta_rule`、`causal_conv1d_*`），设备工具链收不下（`ttg.barrier`），
++设备上也就没有能退回的现行实现。这里经 `PluggableLayer.register_oot(name="qwen_gated_delta_net_attention")` 登记子类，
++构造完把 `_forward_method` 指到 `forward_dope`：
++
++1. in_proj_qkvz（线性层，照旧）；in_proj_ba 用补零到 `ba_lanes(HV)` 行的权重另乘一次（原生递推件每行读这么宽、行距要是 32 个元素的倍数）；
++2. 卷积、递推：本步没有预填 ⇒ 解码两件（`conv_decode`、`rec_decode`）；有预填 ⇒ 整批（解码的请求就是长 1、带初始状态的序列）交给
++   预填两件（`conv_prefill`、`rec_prefill`）；
++3. 门控 RMSNorm（`gated_norm`），再 out_proj（线性层，照旧）。
++
++元数据：状态槽号（vLLM 的 `non_spec_state_indices_tensor`，block table 的第 0 列、带行距）与 `has_initial_state`（bool）每步各转一份
++连续的 i32，挂在本步的元数据对象上，同一步的各 GDN 层共用。只收 Qwen3.5 的排法（`gqa_interleaved_layout = False`）、不带 LoRA、
++不做投机解码（`num_spec_decodes > 0` 抛错点名）；卷积状态要 vLLM 缺省的 SD 版式（`[块, 3, C]`）。
++
++装权重之后第一次前向时打包（`_dope_pack`）：门控参数 gp（`A = −exp(A_log)`、dt_bias）、卷积权重 `[4, C]`、补零的 in_proj_ba 权重。
++"""
++
++from __future__ import annotations
++
++import importlib
++from typing import Any
++
++import torch
++
++from vllm.forward_context import get_forward_context
++from vllm.model_executor.custom_op import PluggableLayer
++from vllm.model_executor.layers.mamba.gdn.qwen_gdn_linear_attn import QwenGatedDeltaNetAttention
++from vllm.model_executor.layers.mamba.mamba_utils import is_conv_state_dim_first
++
++
++def _native():
++    return importlib.import_module("torch_dope.native_gdn")
++
++
++class GdnUnsupported(RuntimeError):
++    """这一层 / 这一步的形态，本平台的 GDN 实现不收（点名为什么）。"""
++
++
++@PluggableLayer.register_oot(name="qwen_gated_delta_net_attention")
++class DopeQwenGatedDeltaNet(QwenGatedDeltaNetAttention):
++    def __init__(self, *args: Any, **kwargs: Any) -> None:
++        super().__init__(*args, **kwargs)
++        self._forward_method = self.forward_dope
++        self._dope_packed: tuple[torch.Tensor, torch.Tensor, torch.Tensor] | None = None
++
++    # ─── 形状 ───
++
++    @property
++    def _hv(self) -> int:
++        return self.num_v_heads // self.tp_size
++
++    @property
++    def _hk(self) -> int:
++        return self.num_k_heads // self.tp_size
++
++    @property
++    def _conv_dim(self) -> int:
++        return (self.key_dim * 2 + self.value_dim) // self.tp_size
++
++    # ─── 装权重后打包一次 ───
++
++    def _dope_pack(self) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
++        if self._dope_packed is None:
++            if self.gqa_interleaved_layout:
++                raise GdnUnsupported("本平台的 GDN 只收 Qwen3.5 的排法（[q, k, v, z] 与 [b, a]），Qwen3-Next 的交错排法还没接")
++            if not hasattr(self, "in_proj_qkvz") or not hasattr(self, "in_proj_ba"):
++                raise GdnUnsupported("本平台的 GDN 不收 LoRA 拆开的 in_proj（in_proj_qkv / in_proj_z）")
++            native = _native()
++            device = self.in_proj_ba.weight.device
++            gp = native.pack_gate_params(self.A_log, self.dt_bias, device=device)
++            w4 = native.pack_conv_weight(self.conv1d.weight).to(device)
++            w_ba = self.in_proj_ba.weight.detach()
++            lanes = native.ba_lanes(self._hv)
++            rows = -(-lanes // 32) * 32  # 行距要是 32 个元素的倍数（64 B）
++            if w_ba.shape[0] != 2 * self._hv:
++                raise GdnUnsupported(f"in_proj_ba 的输出 {w_ba.shape[0]} 行，要 2 · HV = {2 * self._hv}")
++            padded = torch.zeros((rows, w_ba.shape[1]), dtype=w_ba.dtype, device=w_ba.device)
++            padded[: w_ba.shape[0]].copy_(w_ba)
++            self._dope_packed = (gp, w4, padded)
++        return self._dope_packed
++
++    # ─── 每步的元数据 ───
++
++    @staticmethod
++    def _step_meta(meta: Any) -> tuple[torch.Tensor, torch.Tensor | None]:
++        """（连续的 i32 槽号，连续的 i32 has_initial_state 或 None），挂在本步的元数据对象上共用。"""
++        cached = getattr(meta, "_dope_gdn", None)
++        if cached is None:
++            sidx = meta.non_spec_state_indices_tensor.to(torch.int32).contiguous()
++            init = None if meta.has_initial_state is None else meta.has_initial_state.to(torch.int32).contiguous()
++            cached = (sidx, init)
++            meta._dope_gdn = cached
++        return cached
++
++    # ─── 前向 ───
++
++    def forward_dope(self, hidden_states: torch.Tensor) -> torch.Tensor:
++        gp, w4, w_ba = self._dope_pack()
++        native = _native()
++        num_tokens = hidden_states.size(0)
++        hv, hk, c, d = self._hv, self._hk, self._conv_dim, self.head_v_dim
++        mixed_qkvz, _ = self.in_proj_qkvz(hidden_states)
++        ba = torch.nn.functional.linear(hidden_states, w_ba)
++        x, z = mixed_qkvz[:, :c], mixed_qkvz[:, c:]
++        core = torch.zeros((num_tokens, hv, d), dtype=hidden_states.dtype, device=hidden_states.device)
++
++        raw = get_forward_context().attn_metadata
++        meta = raw.get(self.prefix) if isinstance(raw, dict) else None
++        if meta is not None:
++            self._dope_core(native, meta, x, ba, gp, w4, core, hk=hk, c=c)
++
++        normed = torch.empty((num_tokens, hv * d), dtype=hidden_states.dtype, device=hidden_states.device)
++        if not native.gated_norm(core, z, self.norm.weight, float(self.norm.eps), normed):
++            raise GdnUnsupported(f"{self.prefix}：门控 RMSNorm 没走原生（{native.stats()['skipped']}）")
++        output, _ = self.out_proj(normed)
++        return output
++
++    def _dope_core(self, native, meta, x, ba, gp, w4, core, *, hk: int, c: int) -> None:
++        if meta.num_spec_decodes:
++            raise GdnUnsupported(f"{self.prefix}：本平台的 GDN 还不做投机解码（num_spec_decodes = {meta.num_spec_decodes}）")
++        if is_conv_state_dim_first():
++            raise GdnUnsupported("本平台的 GDN 卷积状态要 SD 版式（[块, 3, C]），VLLM_SSM_CONV_STATE_LAYOUT=DS 不收")
++        conv_state, ssm_state = self.kv_cache[0], self.kv_cache[1]
++        n = int(meta.num_actual_tokens)
++        sidx, init = self._step_meta(meta)
++        conv_out = torch.empty((n, c), dtype=x.dtype, device=x.device)
++        if meta.num_prefills == 0:
++            ok = native.conv_decode(x[:n], w4, conv_state, sidx, conv_out) and native.rec_decode(
++                conv_out, ba[:n], gp, ssm_state, sidx, core[:n], hk=hk
++            )
++        else:
++            qsl = meta.non_spec_query_start_loc
++            ok = native.conv_prefill(x[:n], w4, conv_state, qsl, sidx, init, conv_out) and native.rec_prefill(
++                conv_out, ba[:n], gp, ssm_state, qsl, sidx, init, core[:n], hk=hk
++            )
++        if not ok:
++            raise GdnUnsupported(f"{self.prefix}：GDN 的卷积或递推没走原生（{native.stats()['skipped']}）")
+diff --git a/vllm_dope/platform.py b/vllm_dope/platform.py
+index 396c37e..70df85d 100644
+--- a/vllm_dope/platform.py
++++ b/vllm_dope/platform.py
+@@ -518,6 +518,13 @@ class DopePlatform(Platform):
+         # 要不要真抓、抓到什么样由本平台的配置（选项 `graph`，缺省关）与注意力后端如实报的 `get_cudagraph_support` 定。
+         return True
+ 
++    @classmethod
++    def support_hybrid_kv_cache(cls) -> bool:
++        # 真：含线性注意力层（GDN）的混合模型（Qwen3.5、Qwen3-Next）要 vLLM 的混合 KV 管理器。GDN 层整层换成本平台的实现
++        # （`layers/gdn.py`，核心走原生库），它的卷积 / 递推状态就是 vLLM 按 MambaSpec 分的那几块；注意力层的版式照旧 LBHNC
++        # （`attention/kv_layout.py`：不声明版式的后端不挡交集）。
++        return True
++
+     @classmethod
+     def get_static_graph_wrapper_cls(cls) -> str:
+         # 基类返回抽象协议本身的路径（没有覆写就是死路径）。`PIECEWISE` 路径（要 torch.compile）靠它找包装类；整图（`FULL`）的 V2 运行器不经它，走 `torch.cuda` 垫片
+diff --git a/vllm_dope/standins/__init__.py b/vllm_dope/standins/__init__.py
+index 42a3b1a..1736f8f 100644
+--- a/vllm_dope/standins/__init__.py
++++ b/vllm_dope/standins/__init__.py
+@@ -38,6 +38,7 @@ from vllm_dope.standins.input_batch import (
+ )
+ from vllm_dope.standins.logits_procs import BAD_WORDS, BINCOUNT, LOGIT_BIAS, PENALTIES
+ from vllm_dope.standins.ngram import NGRAM_FINALIZE, NGRAM_SCAN
++from vllm_dope.standins.rope import PREPARE_ROPE_POSITIONS
+ from vllm_dope.standins.rejection import (
+     COMPUTE_LOCAL_LOGITS_STATS,
+     GATHER_DRAFT_SAMPLED,
+@@ -51,6 +52,7 @@ from vllm_dope.standins.rejection import (
+ __all__ = [
+     "BASE_STANDINS",
+     "DRAFTER_STANDINS",
++    "MROPE_STANDINS",
+     "PROCESSOR_STANDINS",
+     "SPECULATIVE_STANDINS",
+     "STANDINS",
+@@ -101,8 +103,11 @@ DRAFTER_STANDINS: tuple[Standin, ...] = (PREPARE_DFLASH_INPUTS,)
+ #: 与惩罚在加请求时数提示词与已有输出的那一个。次序同处理器的次序（偏置 → 惩罚 → 坏词），计数排在惩罚后面。
+ PROCESSOR_STANDINS: tuple[Standin, ...] = (LOGIT_BIAS, PENALTIES, BINCOUNT, BAD_WORDS)
+ 
++#: 用 M-RoPE 的模型（Qwen3.5、Qwen3-VL 一类，只跑文本时也是）每步才发射的一个：准备多维位置（原内核的位置指针是 i64，calcc 不收）。
++MROPE_STANDINS: tuple[Standin, ...] = (PREPARE_ROPE_POSITIONS,)
++
+ #: 全部替身。
+-STANDINS: tuple[Standin, ...] = BASE_STANDINS + SPECULATIVE_STANDINS + DRAFTER_STANDINS + PROCESSOR_STANDINS
++STANDINS: tuple[Standin, ...] = BASE_STANDINS + SPECULATIVE_STANDINS + DRAFTER_STANDINS + PROCESSOR_STANDINS + MROPE_STANDINS
+ 
+ 
+ def register_all(
+diff --git a/vllm_dope/standins/rope.py b/vllm_dope/standins/rope.py
+new file mode 100644
+index 0000000..53a30f8
+--- /dev/null
++++ b/vllm_dope/standins/rope.py
+@@ -0,0 +1,157 @@
++"""M-RoPE 位置准备的替身：`_prepare_rope_positions_kernel`。
++
++语义依据：`vllm@v0.32.0:vllm/v1/worker/gpu/mm/rope.py` 里同名内核（147 行起）。用 M-RoPE 的模型（Qwen3.5、Qwen3-VL、Qwen2.5-VL 一类，
++只跑文本时也是）每步由它把每个 token 的多维位置写进 `RopeState.positions [NUM_DIMS, max_num_tokens + 1]`（int64）。原内核的位置指针是 i64，
++calcc 不收（合同第 2 节：指针元素不收 i64），所以换成主机上算。
++
++批内第 b 个请求（状态行 `req = idx_mapping[b]`）的 token `[qsl[b], qsl[b+1])`，第 i 个的原位置 `orig = num_computed[req] + i`：
++- 还在预填充（`num_computed[req] < prefill_len[req]`）：第 j 维取 `prefill_positions[req · stride0 + j · stride1 + orig]`（暂存好的位置）；
++- 解码：每一维都是 `orig + prefill_delta[req]`。
++只写这些 token 的格，别的格不动。读回：idx_mapping、qsl（`num_reqs + 1` 项）、prefill_lens、num_computed、prefill_delta 与预填充请求用到的那几段暂存位置。
++"""
++
++from __future__ import annotations
++
++from typing import Any
++
++import numpy as np
++import numpy.typing as npt
++import torch
++
++from vllm_dope.standins._case import CHUNKED_PREFILL, CROSSES_BLOCK, EMPTY, NEGATIVE_IDX, Case, Standin
++from vllm_dope.standins._common import flat, invariant, upload_all
++from vllm_dope.standins._host import host_read, standin
++
++
++@standin("prepare_rope_positions")
++def prepare_rope_positions(
++    positions_ptr: torch.Tensor,
++    positions_stride: int,
++    prefill_positions_ptr: torch.Tensor,
++    prefill_positions_stride0: int,
++    prefill_positions_stride1: int,
++    prefill_delta_ptr: torch.Tensor,
++    idx_mapping_ptr: torch.Tensor,
++    query_start_loc_ptr: torch.Tensor,
++    prefill_lens_ptr: torch.Tensor,
++    num_computed_tokens_ptr: torch.Tensor,
++    BLOCK_SIZE: int,
++    NUM_DIMS: int,
++) -> None:
++    """见模块文档。grid 是 `(num_reqs,)`，替身取 `idx_mapping` 的长度。"""
++    num_reqs = int(idx_mapping_ptr.shape[0])
++    if num_reqs == 0:
++        return
++    invariant(
++        query_start_loc_ptr.shape[0] >= num_reqs + 1,
++        f"prepare_rope_positions：query_start_loc 只有 {query_start_loc_ptr.shape[0]} 项，装不下 {num_reqs} 个请求",
++    )
++    reqs = host_read(idx_mapping_ptr, "idx_mapping").astype(np.int64)
++    qsl = host_read(query_start_loc_ptr[: num_reqs + 1], "query_start_loc").astype(np.int64)
++    prefill_lens = host_read(prefill_lens_ptr, "prefill_lens").astype(np.int64)
++    computed = host_read(num_computed_tokens_ptr, "num_computed_tokens").astype(np.int64)
++    deltas = host_read(prefill_delta_ptr, "prefill_delta").astype(np.int64)
++    rows = min(prefill_lens.shape[0], computed.shape[0], deltas.shape[0])
++    invariant(
++        bool(np.all((reqs >= 0) & (reqs < rows))),
++        f"prepare_rope_positions：idx_mapping 里的行号 {sorted({int(r) for r in reqs if not 0 <= r < rows})} 不在状态表的 {rows} 行之内："
++        "原内核读越界，替身拒绝",
++    )
++    invariant(bool(np.all(np.diff(qsl) >= 0)), "prepare_rope_positions：query_start_loc 必须不降")
++    out = flat(positions_ptr, "positions")
++    staged = flat(prefill_positions_ptr, "prefill_positions")
++    pairs: list[tuple[torch.Tensor, npt.NDArray[Any]]] = []
++    for b in range(num_reqs):
++        start, end, req = int(qsl[b]), int(qsl[b + 1]), int(reqs[b])
++        length = end - start
++        if length <= 0:
++            continue
++        orig = int(computed[req])
++        prefill = orig < int(prefill_lens[req])
++        for j in range(NUM_DIMS):
++            if prefill:
++                base = req * int(prefill_positions_stride0) + j * int(prefill_positions_stride1) + orig
++                invariant(base + length <= staged.shape[0], "prepare_rope_positions：预填充位置读到暂存表之外")
++                values = host_read(staged[base : base + length], "prefill_positions").astype(np.int64)
++            else:
++                values = np.arange(orig, orig + length, dtype=np.int64) + int(deltas[req])
++            at = j * int(positions_stride) + start
++            invariant(at + length <= out.shape[0], "prepare_rope_positions：写到 positions 之外")
++            pairs.append((out[at : at + length], values))
++    upload_all(pairs)
++
++
++def _reference(case: Case) -> dict[str, npt.NDArray[Any]]:
++    """按内核逐程序（第 b 个请求）写。"""
++    args, constexprs = case.args, case.constexprs
++    (num_reqs,) = case.grid
++    out = args["positions_ptr"].copy()
++    flat_out = out.reshape(-1)
++    staged = args["prefill_positions_ptr"].reshape(-1)
++    for b in range(num_reqs):  # tl.program_id(0)
++        req = int(args["idx_mapping_ptr"][b])
++        start, end = int(args["query_start_loc_ptr"][b]), int(args["query_start_loc_ptr"][b + 1])
++        orig0 = int(args["num_computed_tokens_ptr"][req])
++        prefill = orig0 < int(args["prefill_lens_ptr"][req])
++        delta = int(args["prefill_delta_ptr"][req])
++        for i in range(end - start):
++            for j in range(int(constexprs["NUM_DIMS"])):
++                if prefill:
++                    pos = staged[req * int(args["prefill_positions_stride0"]) + j * int(args["prefill_positions_stride1"]) + orig0 + i]
++                else:
++                    pos = orig0 + i + delta
++                flat_out[j * int(args["positions_stride"]) + start + i] = pos
++    return {"positions_ptr": out}
++
++
++def _case(label: str, tags: set[str], *, seed: int, lens: list[int], computed: list[int], prefill: list[int], idx: list[int]) -> Case:
++    """3 维（M-RoPE 的 t、h、w）；状态表 6 行、max_model_len 2600；positions 多一格（同 RopeState）。"""
++    rng = np.random.default_rng(seed)
++    dims, rows, max_len = 3, 6, 2600
++    total = sum(lens)
++    positions = np.full((dims, max(total, 1) + 9), -7, dtype=np.int64)
++    staged = rng.integers(0, 50_000, size=(rows * dims, max_len)).astype(np.int32)
++    n = len(lens)
++    req_computed = np.zeros(rows, dtype=np.int32)
++    req_prefill = np.zeros(rows, dtype=np.int32)
++    for b in range(n):
++        req_computed[idx[b]] = computed[b]
++        req_prefill[idx[b]] = prefill[b]
++    return Case(
++        label=label,
++        tags=frozenset(tags),
++        args={
++            "positions_ptr": positions,
++            "positions_stride": int(positions.shape[1]),
++            "prefill_positions_ptr": staged,
++            "prefill_positions_stride0": dims * max_len,
++            "prefill_positions_stride1": max_len,
++            "prefill_delta_ptr": rng.integers(-5, 6, size=rows).astype(np.int32),
++            "idx_mapping_ptr": np.array(idx, dtype=np.int32),
++            "query_start_loc_ptr": np.concatenate([[0], np.cumsum(lens)]).astype(np.int32),
++            "prefill_lens_ptr": req_prefill,
++            "num_computed_tokens_ptr": req_computed,
++        },
++        constexprs={"BLOCK_SIZE": 1024, "NUM_DIMS": dims},
++        grid=(n,),
++        outputs=("positions_ptr",),
++    )
++
++
++def _cases() -> list[Case]:
++    return [
++        _case("two-decodes", {"typical"}, seed=31, lens=[1, 1], computed=[40, 7], prefill=[12, 7], idx=[3, 0]),
++        _case("one-prefill-from-zero", {"typical"}, seed=32, lens=[9], computed=[0], prefill=[9], idx=[2]),
++        _case("decode-then-prefill-chunk", {CHUNKED_PREFILL}, seed=33, lens=[1, 5], computed=[20, 4], prefill=[15, 30], idx=[1, 4]),
++        _case("prefill-longer-than-the-kernel-block", {CROSSES_BLOCK}, seed=34, lens=[2100], computed=[100], prefill=[2500], idx=[5]),
++        _case("no-requests", {EMPTY}, seed=35, lens=[], computed=[], prefill=[], idx=[]),
++    ]
++
++
++PREPARE_ROPE_POSITIONS = Standin(
++    name="prepare_rope_positions",
++    impl=prepare_rope_positions,
++    reference=_reference,
++    cases=_cases,
++    not_applicable={NEGATIVE_IDX: "idx_mapping 由运行器给、非负；内核不定义负行号的语义，替身遇到负行号抛 StandInInvariant"},
++)
+diff --git a/vllm_dope/standins/standins.toml b/vllm_dope/standins/standins.toml
+index d97dd7d..6093272 100644
+--- a/vllm_dope/standins/standins.toml
++++ b/vllm_dope/standins/standins.toml
+@@ -140,3 +140,9 @@ name = "bad_words"
+ kernel = "vllm.v1.worker.gpu.sample.bad_words._bad_words_kernel"
+ retired = false
+ evidence = ""
++
++[[standin]]
++name = "prepare_rope_positions"
++kernel = "vllm.v1.worker.gpu.mm.rope._prepare_rope_positions_kernel"
++retired = false
++evidence = ""

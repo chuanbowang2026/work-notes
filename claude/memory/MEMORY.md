@@ -1,0 +1,18 @@
+- **[必须用中文回复](reply-in-chinese.md) — 【最高优先级】每一次回复都用中文，无例外；读完英文材料后最容易滑回英文**
+- [当前主线：vllm-dope 上 16 芯粒 Qwen 397B](qwen397b-vllm-dope-task.md) — 11-24 整模型已在 npu5 真板跑通（录图 2.24 token/s），进入性能优化；FP8 MoE 可复用张中天（Gitea bitbi）calBLAS 的 DS4.1 kernel；先读 work/vllm/doc/
+- [llama-npu 工作区](llama-npu-workspace.md) — 11-09 起主线是 llama.cpp NPU 后端，本地仓库 Code/llama-dope，构建运行在 ks1-vm ~/workspace/llama-npu
+- [llama-dope 由来](llama-dope-history.md) — 从零引入的经过：路线选择、设计决策、M0/M2、建仓、与设计的偏差
+- [提交署名规则](no-ai-attribution.md) — commit/issue/PR 禁止出现 Claude 等字眼，作者只能是 tremble
+- [calbin 公网目录](calbin-public-catalog.md) — 非内网时从腾讯云 COS 拿可运行 calbin，索引在 Code/work/docs/calbin-catalog.md
+- [全栈自己解决](solve-it-ourselves.md) — KS1 从零自研，编译器/汇编层卡点先自己读源码打补丁，别默认问同事
+- [ks1 板锁与借还](ks1-board-lock.md) — 板子常被 agentos-inference 占着，经 HTTPS 管理接口 unload/load 借还
+- [vllm-dope 安装使用](vllm-dope-doc.md) — 自研 vLLM 的装法与选项表，等于自研栈的优化清单
+- [性能口径与术语](perf-unit-tokens-per-second.md) — 一律 token/s 不用 ms/token；阶段名用 prefill / decode 不用中文译名
+- [vllm-ascend 优化任务](vllm-ascend-task.md) — 11-18 起的独立任务，本地仓 Code/vllm-ascend（releases/v0.30.0rc2），目标模型 DeepSeek 系列
+- [禁止 rm -rf 含变量路径](no-rm-rf-variables.md) — 本机 zsh 不拆分 $var，11-18 一会话因此删光 ~/Code；删除前先 ls，~/Code 无备份
+- [16 芯粒真板机](board16-host.md) — npu5 = tremble@192.168.11.16，内存 31 GB；新 NVMe 挂在 /data/ssd1t（检查点放这），有免密 sudo
+- [GLM-OCR on vllm-dope](glm-ocr-vllm-dope.md) — 11-23 支线：npu3 真板跑 GLM-OCR，分支 tremble_glmocr，环境在 npu3 /tmp/tremble-glmocr
+- [画图默认可编辑](diagrams-editable.md) — 图/讲解页默认带编辑面板（skill editable-diagram），用户自己改字体字号颜色文字
+- [agent 403 直接重试](agent-403-retry.md) — 后台 agent 报 403 authentication_failed 就 SendMessage 续跑，多试几次，不叫用户 /login
+- [Qwen3-TTS on vllm-dope](qwen3-tts-vllm-dope.md) — 11-26 npu3 真板跑通 RTF 4.8；分支 tremble_qwen3tts（已推 gitea 独立分支 6b86554）；环境 npu3 /tmp/tremble-qwen3tts
+- [AMD 9070 + ROCm/ATOM](amd-9070-atom-task.md) — 11-26 支线：两张 RX 9070 让 ATOM 适配模型；RDNA4 实验支持只有 Qwen3-8B-FP8，选型与已知缺口

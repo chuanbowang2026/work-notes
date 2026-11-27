@@ -1,0 +1,65 @@
+diff --git a/tools/gates/elfexec/dpath.py b/tools/gates/elfexec/dpath.py
+index c27c96d..f33adec 100644
+--- a/tools/gates/elfexec/dpath.py
++++ b/tools/gates/elfexec/dpath.py
+@@ -1685,8 +1685,11 @@ def v_removezero(d, slots, ddr: Ddr, core: Core) -> None:
+ 
+ def m_gemm(d, slots, ddr: Ddr, core: Core) -> None:
+     b = "basic_config"
+-    if d[f"{b}.mat0_fmt"] != BF16 or d[f"{b}.mat1_fmt"] != BF16:
+-        raise Unmodeled("m.gemm 只实现了 bf16 × bf16")
++    f0, f1 = d[f"{b}.mat0_fmt"], d[f"{b}.mat1_fmt"]
++    if not ((f0 == BF16 and f1 == BF16) or (f0 in FP8_FMT and f1 in FP8_FMT)):
++        raise Unmodeled("m.gemm 只实现了 bf16 × bf16 与 fp8 × fp8")
++    if f0 in FP8_FMT:
++        return _m_gemm8(d, ddr, core, f0, f1)
+     if d[f"{b}.enable_bias"] or d[f"{b}.enable_relu"] or d[f"{b}.enable_scale"]:
+         raise Unmodeled("m.gemm 的偏置 / relu / 缩放没实现")
+     outfmt = d["dst1_config1.vb_outfmt"]
+@@ -1749,6 +1752,46 @@ def m_gemm(d, slots, ddr: Ddr, core: Core) -> None:
+                     raise ModelError(f"GOB（FIFO，{Core.GOB >> 10} KiB）里同时在飞 {core.gob_bytes} 字节，超过容量（超出后硬件怎么样没公开：按越界处理）")
+ 
+ 
++
++def _m_gemm8(d, ddr: Ddr, core: Core, f0: int, f1: int) -> None:
++    """m.gemm 的八位模式（fp8 × fp8 ⇒ f32）：块 (D0, D1, D2) = (16, 32, 32)。
++    GIB0：矩阵模式第 (mt, k) 块 512 B = 16 行 × 32 B（一行 32 个码）；向量模式紧排，第 (mt, k) 段 32 B。
++    GIB1：第 (n, k) 块 1 KiB = 两个 512 B 的半块（k 的前 16、后 16），半块里 32 列 × 16 B（一列 16 个 k 的码），即 docc 的八位块序
++    `[32 n][16 k]`。累加同 bf16（aligned16：K 每 16 一块，块内对齐舍入，acc 打头按 K 升序进带档的寄存器）；一块输出 rows × 32 个 f32，
++    按行首尾相接写 VB（向量模式 1 行 128 B）。"""
++    b = "basic_config"
++    if d[f"{b}.enable_bias"] or d[f"{b}.enable_relu"] or d[f"{b}.enable_scale"]:
++        raise Unmodeled("m.gemm 的偏置 / relu / 缩放没实现")
++    if d["dst1_config1.vb_outfmt"] != F32:
++        raise Unmodeled("八位 m.gemm 只实现了写回 f32")
++    vec = bool(d[f"{b}.is_vec_mat_mode"])
++    mm, kk, nn = d["src1_config1.mm"], d["src1_config1.kk"], d["src1_config1.nn"]
++    pong = 0x8000 if d[f"{b}.is_gib_pong"] else 0
++    if d[f"{b}.init_acc"] or not d[f"{b}.dump_to_vb"]:
++        raise Unmodeled("八位 m.gemm 只实现了从零起、直写 VB")
++    gib0, gib1 = core.gib[0], core.gib[1]
++    dst = d["dst1_config1.vb_dst_addr_div32"] * 32
++    rnd = "rnu"
++    a_base = d["src1_config2.gib0_base_addr_div32"] * 32 if vec else pong
++    wr = 0
++    for mt in range(mm):
++        for n in range(nn):
++            rows = 1 if vec else 16
++            for y in range(rows):
++                row = []
++                for x in range(32):
++                    e = Exact()
++                    for k in range(kk):
++                        a_at = a_base + mt * kk * 32 + k * 32 if vec else a_base + (mt * kk + k) * 512 + y * 32
++                        a_vals = [fp8_decode(f0, c) for c in gib0[a_at : a_at + 32]]
++                        for h in range(2):
++                            b_at = pong + (n * kk + k) * 1024 + h * 512 + x * 16
++                            b_vals = [fp8_decode(f1, c) for c in gib1[b_at : b_at + 16]]
++                            e.block([p * q for p, q in zip(a_vals[16 * h : 16 * h + 16], b_vals, strict=True)], rnd)
++                    row.append(e.f32(rnd))
++                struct.pack_into("<32f", core.vb, dst + wr, *row)
++                wr += 128
++
+ HANDLERS = {
+     "Dm3L1b2vb": dm3_l1b2vb,
+     "VDtypecvt": v_dtypecvt,

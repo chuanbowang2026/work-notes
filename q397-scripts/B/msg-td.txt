@@ -1,0 +1,13 @@
+feat(native): FP8 线性层的两种原生版式（W8A8 八位块序、W8A16 k 主序）——打包与发射
+
+dopekern 新加的 FP8 稠密线性件（linear_w8*、linear_f8k*）读的码不是 FlagGems 的原生块序，加模块 torch_dope.native_fp8：
+- pack_fp8_w8 / pack_fp8_kmajor：检查点的码 [N, K] 与块 scale [N/128, K/128] ⇒ 码（TU 八位块序或 k 主序，存成 [K, NP]）与按列摊开的
+  f32 scale [K/128, NP]；NaN 码、非正 scale 点名拒；
+- mm_fp8_w8 / mm_fp8_kmajor(rows, wq, ws, n, out=…)：1、2、4、8 行走解码件，别的行数走预填件（x 补到整块；张量并行在成对发射之外补好，
+  真行数看 out，件里不再补）；这两种版式只有原生件读得了，拿不到件就点名抛，不退回 FlagGems；
+- kmajor_ready(n, k, layout)：只查库，给上层在打包之前定用不用（开关、这个 K 的五个件、实参个数）。
+
+怎么验的：单测 10 个（版式与 FlagGems 原生块序解回同一份码、八位块序逐元素地址、拒收、预填补行与 rows 实参）；npu5 单芯粒板上
+W8A16 与 FlagGems mm_fp8 逐位相同，W8A8 每次发射比 FlagGems 快 1.4 到 2.7 倍（M = 1）。
+
+Feature: FP8 线性层原生件

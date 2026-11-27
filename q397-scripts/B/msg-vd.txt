@@ -1,0 +1,15 @@
+feat(fp8): FP8 稠密线性层走 dopekern 原生件（W8A16 k 主序缺省，W8A8 八位开关可选）
+
+FP8 检查点的线性层原来都走 FlagGems mm_fp8（码按 MMA 原生块序、在 VU 上展宽后两步转置，比 bf16 还慢）。dopekern 加了两套原生件，
+码换成原生件读的版式（torch-dope native_fp8 打包与发射）：
+- 版式在打包之前定（fp8_weights.native_layout，切开的层 _pack_host_fp8 与不切的层 pack_layer 同一个判法）：这一层的 K、各颗的 N 原生件都收
+  才用，不收照旧 FlagGems；DOPE_FP8_LAYOUT 可给 kmj、w8、flaggems。缺省 kmj（W8A16，与 FlagGems 逐位相同）；w8（W8A8，激活在件里
+  每行每 128 个一组量化，同 GPU 上 vLLM 的语义，单芯粒每次发射比 FlagGems 快 1.4 到 2.7 倍）要显式给：它的单芯粒与 TP16 逐位对拍还没过；
+- 板内张量并行：块种类 fp8k / fp8w，各颗发 mm_fp8_kmajor / mm_fp8_w8；预填行数不是整块时 split_linear 在成对发射之外把 x 补一次
+  （_FP8_PADDED），各颗恰好一次发射；
+- 不切的层：主机上打包再放上设备，前向直接调 torch-dope 的 native_fp8（带偏置的层照旧 FlagGems）。
+
+怎么验的：npu5 L2 检查点 TP16 录图，kmj 与改前（FlagGems）tokens、16 步摘要逐位相同；w8 在 TP16 与单芯粒都跑通（日志见 linear_w8* 件），
+两边逐位不同、正在查。单测：版式选择、fp8k / fp8w 发射、预填补行；TP / FP8 相关 698 个过；ruff、mypy 与改前同（3 个既有）。
+
+Feature: FP8 线性层原生件

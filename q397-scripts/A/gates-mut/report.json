@@ -1,0 +1,444 @@
+{
+ "artifacts": "/private/tmp/q397/tc/dopekern-A/target/dopekern/artifacts",
+ "seed": 0,
+ "gates": [
+  "mutate"
+ ],
+ "cases": [],
+ "mutate": [
+  {
+   "family": "moe",
+   "mutants": [
+    {
+     "name": "fp8-scale-row",
+     "boundary": false,
+     "why": "FP8 的 down 按 k 段号取错了 scale 的行（应是第 ks / 2 个 128 段）：积乘了别的段的 scale",
+     "kernels": [
+      "moe_dn_fp8_r2_t10_k1024_n256"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_dn_fp8_r2_t10_k1024_n256 uniform_e32_h256 ref=FAIL elf=ok audit=ok guard=ok  ref：ysc 与参照不同（exact）：首个字节偏移 0，11516 字节不同；ref：out 与参照不同（exact）：首个字节偏移 0，816 字节不同",
+     "entered": [
+      "moe_dn_fp8_r2_t10_k1024_n256"
+     ]
+    },
+    {
+     "name": "fp8-widen-no-block-swap",
+     "boundary": false,
+     "why": "码展宽后少了 16 × 16 块里 n、k 互换那一步：rhs 每个 16 × 16 块转置了，积用错了码",
+     "kernels": [
+      "moe_dn_fp8_r2_t10_k1024_n256"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_dn_fp8_r2_t10_k1024_n256 uniform_e32_h256 ref=FAIL elf=ok audit=ok guard=ok  ref：ysc 与参照不同（exact）：首个字节偏移 0，12828 字节不同；ref：out 与参照不同（exact）：首个字节偏移 0，892 字节不同",
+     "entered": [
+      "moe_dn_fp8_r2_t10_k1024_n256"
+     ]
+    },
+    {
+     "name": "fp8-gup-gather-clamp-open",
+     "boundary": true,
+     "why": "FP8 预填收行的行号夹到 T 而不是 T − 1：出界的行号（clamp 那一例）读到 x 之外",
+     "kernels": [
+      "moe_gup_fp8_k4096_i64"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_gup_fp8_k4096_i64 zero_trip_clamp_t20_i64 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_gup_fp8_k4096_i64：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.vec.gather_rows`：访问 [0x100028000, 0x100028002) 不在任何段里；elf：HAZARD：0xa21143c dm0.g1.f0 Dm0Embedding：DDR 0x100028000 起 128 字节不在任何段里；elf：参考执行器没出终值，ELF 层的终值没得比",
+     "entered": [
+      "moe_gup_fp8_k4096_i64"
+     ]
+    },
+    {
+     "name": "slot-count-short",
+     "boundary": true,
+     "why": "槽数的上限差一：每条路由各占一槽（1 行、专家各不相同）时最后一个专家没算，那一槽的 act 原样",
+     "kernels": [
+      "moe_gu_r1_t8_k512",
+      "moe_gu_r16_t8_k512"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_gu_r1_t8_k512 uniform_e16_i256 ref=FAIL elf=ok audit=ok guard=ok  ref：act 与参照不同（exact）：首个字节偏移 3584，511 字节不同；FAIL moe/moe_gu_r1_t8_k512 edge_e16_i256 ref=FAIL elf=ok audit=ok guard=ok  ref：act 与参照不同（exact）：首个字节偏移 3584，512 字节不同",
+     "entered": [
+      "moe_gu_r1_t8_k512",
+      "moe_gu_r16_t8_k512"
+     ]
+    },
+    {
+     "name": "combine-descending",
+     "boundary": false,
+     "why": "加权求和的次序反了（k 降序）：每一步各舍一次，和的末位就变了（FlagGems 是按路由升序加）",
+     "kernels": [
+      "moe_dn_r4_t8_k256",
+      "moe_dn_r16_t8_k256"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_dn_r16_t8_k256 two_e16_h768 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 17432，1 字节不同",
+     "entered": [
+      "moe_dn_r4_t8_k256",
+      "moe_dn_r16_t8_k256"
+     ]
+    },
+    {
+     "name": "expert-clamp-open",
+     "boundary": true,
+     "why": "专家号夹到 E 而不是 E − 1：出界的专家号（clamp 那一例的 E）读到这一摞之外",
+     "kernels": [
+      "moe_gu_r1_t8_k512"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_gu_r1_t8_k512 clamp_e16_i256 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_gu_r1_t8_k512：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.m.load`：访问 [0x110800000, 0x110800002) 不在任何段里；elf：HAZARD：0xa211cec dm0.g0.f0 Dm0Normal：DDR 0x110800000 起 32768 字节不在任何段里；elf：参考执行器没出终值，ELF 层的终值没得比",
+     "entered": [
+      "moe_gu_r1_t8_k512"
+     ]
+    },
+    {
+     "name": "route-tie-largest",
+     "boundary": false,
+     "why": "路由并列时取了大号（厂商口径），vLLM 是取小号：只有并列的行变（专家号照样换得回来）",
+     "kernels": [
+      "moe_route_sm_e32_k8"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_route_sm_e32_k8 ties_t3_ls64_r0 ref=FAIL elf=ok audit=ok guard=ok  ref：ids 与参照不同（exact）：首个字节偏移 0，14 字节不同；FAIL moe/moe_route_sm_e32_k8 special_t16_ls32_r1 ref=FAIL elf=ok audit=ok guard=ok  ref：ids 与参照不同（exact）：首个字节偏移 32，24 字节不同",
+     "entered": [
+      "moe_route_sm_e32_k8"
+     ]
+    },
+    {
+     "name": "route-odd-row-dropped",
+     "boundary": true,
+     "why": "每核分组时丢了最后单出来的一行：那一行的三张输出没写（行数是奇数的那一核）",
+     "kernels": [
+      "moe_route_sm_e32_k8"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_route_sm_e32_k8 normal_t1_ls32_r1 ref=FAIL elf=ok audit=FAIL guard=ok  ref：wts 与参照不同（exact）：首个字节偏移 0，32 字节不同；ref：ids 与参照不同（exact）：首个字节偏移 0，32 字节不同；ref：tei 与参照不同（exact）：首个字节偏移 0，32 字节不同；FAIL moe/moe_route_sm_e32_k8 ties_t3_ls64_r0 ref=FAIL elf=ok audit=FAIL guard=ok  ref：wts 与参照不同（exact）：首个字节偏移 64，32 字节不同；ref：ids 与参照不同（exact）：首个字节偏移 64，32 字节不同；ref：tei 与参照不同（exact）：首个字节偏移 64，32 字节不同",
+     "entered": [
+      "moe_route_sm_e32_k8"
+     ]
+    },
+    {
+     "name": "route-shift-by-last-max",
+     "boundary": false,
+     "why": "权重的指数减的是最后一轮的最大值、不是行最大：e 整体差一个因子，renorm 时约不掉舍入",
+     "kernels": [
+      "moe_route_sm_e32_k8"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_route_sm_e32_k8 normal_t1_ls32_r1 ref=FAIL elf=ok audit=ok guard=ok  ref：wts 与参照不同（exact）：首个字节偏移 0，4 字节不同；FAIL moe/moe_route_sm_e32_k8 ties_t3_ls64_r0 ref=FAIL elf=ok audit=ok guard=ok  ref：wts 与参照不同（exact）：首个字节偏移 0，64 字节不同",
+     "entered": [
+      "moe_route_sm_e32_k8"
+     ]
+    },
+    {
+     "name": "slot-pad-lanes-kept",
+     "boundary": true,
+     "why": "k = 10 补的那几条路由没换成第 0 条的专家号：ids 那一截读到的东西也开了槽（多算一槽、写出 act 的声明之外，或槽数错）",
+     "kernels": [
+      "moe_gu_r1_t10_k4096_i64"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_gu_r1_t10_k4096_i64 edge_e16_i64 ref=FAIL elf=ok audit=ok guard=ok  ref：tab 与参照不同（exact）：首个字节偏移 41，28 字节不同；FAIL moe/moe_gu_r1_t10_k4096_i64 clamp_e16_i64 ref=FAIL elf=ok audit=ok guard=ok  ref：tab 与参照不同（exact）：首个字节偏移 41，28 字节不同",
+     "entered": [
+      "moe_gu_r1_t10_k4096_i64"
+     ]
+    },
+    {
+     "name": "dn-cut-pitch-padded",
+     "boundary": false,
+     "why": "切开的表按补到 512 的行距读：每颗 H = 256 的 down 读错 k 段、读出这一摞",
+     "kernels": [
+      "moe_dn_r2_t10_k1024_n256"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_dn_r2_t10_k1024_n256 uniform_e32_h256 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_dn_r2_t10_k1024_n256：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.m.load`：访问 [0x111100000, 0x111100002) 不在任何段里；elf：HAZARD：0xa213a84 dm0.g0.f0 Dm0Normal：DDR 0x111100000 起 16384 字节不在任何段里；elf：参考执行器没出终值，ELF 层的终值没得比",
+     "entered": [
+      "moe_dn_r2_t10_k1024_n256"
+     ]
+    },
+    {
+     "name": "pf-comb-weight-row",
+     "boundary": true,
+     "why": "k = 10 的路由权重一行按 10 列而不是补齐的 16 列走：第二组起读错行",
+     "kernels": [
+      "moe_comb_h256_k10"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_comb_h256_k10 clamp_special_t32_p64 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 8192，6188 字节不同",
+     "entered": [
+      "moe_comb_h256_k10"
+     ]
+    },
+    {
+     "name": "pf-gather-clamp-open",
+     "boundary": true,
+     "why": "收行的行号夹到 T 而不是 T − 1：出界的行号（clamp 那一例）读到 x 之外",
+     "kernels": [
+      "moe_gup_k512"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_gup_k512 zero_trip_clamp_t20_i256 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_gup_k512：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.vec.gather_rows`：访问 [0x100005000, 0x100005002) 不在任何段里；elf：HAZARD：0xa211f6c dm0.g1.f0 Dm0Embedding：DDR 0x100005000 起 128 字节不在任何段里；elf：参考执行器没出终值，ELF 层的终值没得比",
+     "entered": [
+      "moe_gup_k512"
+     ]
+    },
+    {
+     "name": "pf-comb-descending",
+     "boundary": false,
+     "why": "加权求和按 k 降序：每一步各舍一次，和的末位变了（FlagGems 的 unpermute 按 k 升序）",
+     "kernels": [
+      "moe_comb_h512_k8"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_comb_h512_k8 clamp_special_t32_p64 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 7980，1 字节不同；FAIL moe/moe_comb_h512_k8 one_group_t16_p48 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 1314，1 字节不同",
+     "entered": [
+      "moe_comb_h512_k8"
+     ]
+    },
+    {
+     "name": "pf-dnp-block-shift",
+     "boundary": true,
+     "why": "down 的块错一位：每块读写都挪下一块，最后一块读写出 act、ys 之外",
+     "kernels": [
+      "moe_dnp_k256"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_dnp_k256 zero_trip_h512 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_dnp_k256：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.vec.load`：访问 [0x100006000, 0x100006002) 不在任何段里；elf：HAZARD：0xa21130c dm0.g0.f0 Dm0Normal：DDR 0x100006000 起 128 字节不在任何段里；elf：参考执行器没出终值，ELF 层的终值没得比；FAIL moe/moe_dnp_k256 odd_cols_h768 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_dnp_k256：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.for`：`calvx.vec.load`：访问 [0x100004000, 0x100004002) 不在任何段里；elf：HAZARD：0xa21130c dm0.g0.f0 Dm0Normal：DDR 0x100004000 ",
+     "entered": [
+      "moe_dnp_k256"
+     ]
+    },
+    {
+     "name": "align-sentinel-counted",
+     "boundary": true,
+     "why": "补的 token（专家号 = E）也当真路由：它们的位置记进 src、place，盖掉真位置的 token",
+     "kernels": [
+      "moe_align_e16_t32"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_align_e16_t32 padded_t19 ref=FAIL elf=ok audit=ok guard=ok  ref：src 与参照不同（exact）：首个字节偏移 1024，104 字节不同；ref：place 与参照不同（exact）：首个字节偏移 525，207 字节不同；ref：scr 与参照不同（exact）：首个字节偏移 610，1036 字节不同；FAIL moe/moe_align_e16_t32 hot_t16 ref=FAIL elf=ok audit=ok guard=ok  ref：src 与参照不同（exact）：首个字节偏移 1024，128 字节不同；ref：place 与参照不同（exact）：首个字节偏移 513，255 字节不同；ref：scr 与参照不同（exact）：首个字节偏移 514，1276 字节不同",
+     "entered": [
+      "moe_align_e16_t32"
+     ]
+    },
+    {
+     "name": "align-key-shift",
+     "boundary": false,
+     "why": "键的拼法错一位：专家号只左移 BITS − 1 位，与路由号的高位叠在一起，排序把不同专家的路由混在一起",
+     "kernels": [
+      "moe_align_e16_t32"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_align_e16_t32 full_t32 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_align_e16_t32：`calvx.vec.scatter`：下标重复：idx[14] = idx[32] = 141（写的次序不归规范管，两个源落到同一格是无效执行输入）；elf：UNSUPPORTED：0xa212b6c dm2.g2.f0 Dm2Indexop：dm2.indexop 下标模式 1 的目的下标 141 重复：写的先后没量过；elf：参考执行器没出终值，ELF 层的终值没得比；FAIL moe/moe_align_e16_t32 padded_t19 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_align_e16_t32：`calvx.vec.scatter`：下标重复：idx[1] = idx[35] = 224（写的次序不归规范管，两个源落到同一格是无效执行输入）；elf：UNSUPPORTED：0xa212b6c dm2.g2.f0 Dm2Indexop：dm2.indexop 下标模式 1 的目的下标 224 重复：写的先后没",
+     "entered": [
+      "moe_align_e16_t32"
+     ]
+    },
+    {
+     "name": "align-radix-bit-skip",
+     "boundary": false,
+     "why": "基数排序每轮看的位高了一位：专家号的最低位没排，相邻两个专家（2m、2m + 1）的路由按路由号混在一起，段首段尾全错",
+     "kernels": [
+      "moe_align_e16_t32"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_align_e16_t32 full_t32 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_align_e16_t32：`calvx.vec.scatter`：下标重复：idx[0] = idx[2] = 1（写的次序不归规范管，两个源落到同一格是无效执行输入）；elf：UNSUPPORTED：0xa2121c0 dm2.g2.f0 Dm2Indexop：dm2.indexop 下标模式 1 的目的下标 1 重复：写的先后没量过；elf：参考执行器没出终值，ELF 层的终值没得比；FAIL moe/moe_align_e16_t32 padded_t19 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_align_e16_t32：`calvx.vec.scatter`：下标重复：idx[0] = idx[4] = 0（写的次序不归规范管，两个源落到同一格是无效执行输入）；elf：UNSUPPORTED：0xa2121c0 dm2.g2.f0 Dm2Indexop：dm2.indexop 下标模式 1 的目的下标 0 重复：写的先后没量过；elf：参考执行",
+     "entered": [
+      "moe_align_e16_t32"
+     ]
+    },
+    {
+     "name": "align-radix-row-carry",
+     "boundary": false,
+     "why": "行间进位的 C 换成全 1：每行都加上所有行的 0 而不是之前各行的，新位置整体后挪、越界或重复（散写的下标）",
+     "kernels": [
+      "moe_align_e16_t32"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_align_e16_t32 full_t32 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_align_e16_t32：`calvx.vec.scatter`：下标重复：idx[2] = idx[128] = 128（写的次序不归规范管，两个源落到同一格是无效执行输入）；elf：UNSUPPORTED：0xa210fd8 dm2.g2.f0 Dm2Indexop：dm2.indexop 下标模式 1 的目的下标 128 重复：写的先后没量过；elf：参考执行器没出终值，ELF 层的终值没得比；FAIL moe/moe_align_e16_t32 padded_t19 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_align_e16_t32：`calvx.vec.scatter`：下标重复：idx[0] = idx[128] = 176（写的次序不归规范管，两个源落到同一格是无效执行输入）；elf：UNSUPPORTED：0xa210fd8 dm2.g2.f0 Dm2Indexop：dm2.indexop 下标模式 1 的目的下标 176 重复：写的先后",
+     "entered": [
+      "moe_align_e16_t32"
+     ]
+    },
+    {
+     "name": "align-pad-at-next-start",
+     "boundary": true,
+     "why": "补的格数散写到下一段的段首而不是本段段尾：不含自己的前缀和在下一段第一个上少算了前一段补的格数，它与前一段的补位重叠",
+     "kernels": [
+      "moe_align_e16_t32"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_align_e16_t32 full_t32 ref=FAIL elf=ok audit=ok guard=ok  ref：src 与参照不同（exact）：首个字节偏移 80，14 字节不同；ref：place 与参照不同（exact）：首个字节偏移 0，12 字节不同；ref：scr 与参照不同（exact）：首个字节偏移 2，60 字节不同；FAIL moe/moe_align_e16_t32 padded_t19 ref=FAIL elf=ok audit=ok guard=ok  ref：src 与参照不同（exact）：首个字节偏移 104，16 字节不同；ref：place 与参照不同（exact）：首个字节偏移 0，15 字节不同；ref：scr 与参照不同（exact）：首个字节偏移 2，68 字节不同",
+     "entered": [
+      "moe_align_e16_t32"
+     ]
+    },
+    {
+     "name": "align-junk-in-range",
+     "boundary": true,
+     "why": "补的 token 散写到 0 起的真位置上（不挪到 PMAX 之后）：盖掉真位置的 token，或下标重复",
+     "kernels": [
+      "moe_align_e16_t32"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_align_e16_t32 padded_t19 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_align_e16_t32：`calvx.vec.scatter`：下标重复：idx[99] = idx[152] = 152（写的次序不归规范管，两个源落到同一格是无效执行输入）；elf：UNSUPPORTED：0xa212a78 dm2.g2.f0 Dm2Indexop：dm2.indexop 下标模式 1 的目的下标 152 重复：写的先后没量过；elf：参考执行器没出终值，ELF 层的终值没得比；FAIL moe/moe_align_e16_t32 hot_t16 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_align_e16_t32：`calvx.vec.scatter`：下标重复：idx[67] = idx[128] = 128（写的次序不归规范管，两个源落到同一格是无效执行输入）；elf：UNSUPPORTED：0xa212a78 dm2.g2.f0 Dm2Indexop：dm2.indexop 下标模式 1 的目的下标 128 重复：写的先",
+     "entered": [
+      "moe_align_e16_t32"
+     ]
+    },
+    {
+     "name": "w8-rhs-group-stride",
+     "boundary": false,
+     "why": "W8A8 的 rhs 窗口里 32 列一组的行距取错（应是一组 128 个 k 的 4096 字节）：后几组列读到前一组的码",
+     "kernels": [
+      "moe_dn_w8_r1_t10_k1024_n256"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_dn_w8_r1_t10_k1024_n256 edge_e16_h256 ref=FAIL elf=ok audit=ok guard=ok  ref：ysc 与参照不同（exact）：首个字节偏移 64，3431 字节不同；ref：out 与参照不同（exact）：首个字节偏移 64，351 字节不同；FAIL moe/moe_dn_w8_r1_t10_k1024_n256 clamp_e16_h256 ref=FAIL elf=ok audit=ok guard=ok  ref：ysc 与参照不同（exact）：首个字节偏移 64，3489 字节不同；ref：out 与参照不同（exact）：首个字节偏移 64，340 字节不同",
+     "entered": [
+      "moe_dn_w8_r1_t10_k1024_n256"
+     ]
+    },
+    {
+     "name": "w8-gu-split-swap",
+     "boundary": false,
+     "why": "W8A8 的 gate_up 一块里 gate、up 两半拿反了：SiLU 乘到 up 上",
+     "kernels": [
+      "moe_gu_w8_r1_t10_k4096_i64"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_gu_w8_r1_t10_k4096_i64 edge_e16_i64 ref=FAIL elf=ok audit=ok guard=ok  ref：act 与参照不同（exact）：首个字节偏移 2，660 字节不同；FAIL moe/moe_gu_w8_r1_t10_k4096_i64 clamp_e16_i64 ref=FAIL elf=ok audit=ok guard=ok  ref：act 与参照不同（exact）：首个字节偏移 6，683 字节不同",
+     "entered": [
+      "moe_gu_w8_r1_t10_k4096_i64"
+     ]
+    },
+    {
+     "name": "w8-dn-expert-clamp-open",
+     "boundary": true,
+     "why": "W8A8 的 down 把专家号夹到 E 而不是 E − 1：出界的号（clamp 那一例）读到整摞之外",
+     "kernels": [
+      "moe_dn_w8_r1_t10_k1024_n256"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL moe/moe_dn_w8_r1_t10_k1024_n256 clamp_e16_h256 ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@moe_dn_w8_r1_t10_k1024_n256：`calvx.for`：`calvx.for`：`calvx.vec.load`：访问 [0x120020000, 0x120020004) 不在任何段里；elf：HAZARD：0xa212b34 dm0.g0.f0 Dm0Normal：DDR 0x120020000 起 512 字节不在任何段里；elf：参考执行器没出终值，ELF 层的终值没得比",
+     "entered": [
+      "moe_dn_w8_r1_t10_k1024_n256"
+     ]
+    },
+    {
+     "name": "w8-gup-half-offset",
+     "boundary": false,
+     "why": "W8A8 预填 gate_up 收后一半 K 的行时没加半程偏移：后一半的 k 段乘的是前一半的激活",
+     "kernels": [
+      "moe_gup_w8_k4096_i64"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL moe/moe_gup_w8_k4096_i64 zero_trip_clamp_t20_i64 ref=FAIL elf=ok audit=ok guard=ok  ref：act 与参照不同（exact）：首个字节偏移 0，3822 字节不同；FAIL moe/moe_gup_w8_k4096_i64 odd_experts_t7_i64 ref=FAIL elf=ok audit=ok guard=ok  ref：act 与参照不同（exact）：首个字节偏移 0，3961 字节不同",
+     "entered": [
+      "moe_gup_w8_k4096_i64"
+     ]
+    }
+   ],
+   "control": {
+    "ok": true,
+    "failures": []
+   }
+  }
+ ]
+}

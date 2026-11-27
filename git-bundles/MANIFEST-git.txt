@@ -1,0 +1,61 @@
+dopekern.bundle  ← /Users/tremblewang/Code/work/vllm/dopekern
+    tremble_gdn  512f4ff  远端没有的提交 7
+    tremble_gdn_35b  005823f  远端没有的提交 9
+    tremble_moe_fp8  6a10b11  远端没有的提交 11
+    tremble_moe_tp16  412d3b0  远端没有的提交 10
+    tremble_perfA_moefp8  d284f9a  远端没有的提交 15
+    tremble_perfB_linfp8  cddb3a8  远端没有的提交 12
+    tremble_perfE  0695222  远端没有的提交 19
+    tremble_perfG  8968e9a  远端没有的提交 19
+    tremble_perfH  7ef6ffa  远端没有的提交 19
+    tremble_perfH2  b64f61a  远端没有的提交 42
+    tremble_perfJ  ef23493  远端没有的提交 30
+    tremble_perfJ_i3  d3a1424  远端没有的提交 36
+    tremble_perfJ_i4  d4b2f68  远端没有的提交 46
+    tremble_perfL  fb30ab7  远端没有的提交 27
+    tremble_perfM  1b0821a  远端没有的提交 26
+    tremble_perfQ  7d65952  远端没有的提交 26
+    tremble_perfR  fe667ec  远端没有的提交 29
+    tremble_perfR_i3  c3a2550  远端没有的提交 40
+    tremble_perf_integ  d23a5db  远端没有的提交 18
+    tremble_perf_integ2  baafd2d  远端没有的提交 24
+    tremble_perf_integ3  96e5f78  远端没有的提交 35
+    tremble_perf_integ4  a4ff7e0  远端没有的提交 44
+    tremble_route_k10  1123dad  远端没有的提交 8
+    恢复前要先有的底：http://gitea.dopamine/inference/dopekern.git（clone 后再 git fetch 这个 bundle）
+torch-dope.bundle  ← /Users/tremblewang/Code/work/vllm/torch-dope
+    tremble_gdn  2d1ebf3  远端没有的提交 1
+    tremble_moe_fp8  ff520fe  远端没有的提交 4
+    tremble_moe_tp16  74a3455  远端没有的提交 3
+    tremble_perfA_moefp8  1c2072d  远端没有的提交 6
+    tremble_perfB_linfp8  c34a2c8  远端没有的提交 5
+    tremble_perfD  428adb8  远端没有的提交 5
+    tremble_perfF  c41daba  远端没有的提交 12
+    tremble_perfH  f9a6fe2  远端没有的提交 12
+    tremble_perfH2  52a9780  远端没有的提交 17
+    tremble_perfM  44175df  远端没有的提交 14
+    tremble_perfQ  f2c1253  远端没有的提交 15
+    tremble_perf_integ  9ea6d39  远端没有的提交 11
+    tremble_perf_integ2  5a8eaf6  远端没有的提交 13
+    tremble_perf_integ3  4bf0233  远端没有的提交 15
+    tremble_perf_integ4  52a9780  远端没有的提交 17
+    tremble_route  804fcdb  远端没有的提交 2
+    恢复前要先有的底：http://gitea.dopamine/inference/torch-dope.git（clone 后再 git fetch 这个 bundle）
+vllm-dope.bundle  ← /Users/tremblewang/Code/work/vllm/vllm-dope
+    tremble_attn  661f699  远端没有的提交 0
+    tremble_gdn  97f23d2  远端没有的提交 0
+    tremble_perfM  3d70793  远端没有的提交 0
+    tremble_perfM2  48cfa63  远端没有的提交 15
+    tremble_perfM3  246a345  远端没有的提交 23
+    tremble_perfQ  cfaef81  远端没有的提交 2
+    恢复前要先有的底：http://gitea.dopamine/inference/vllm-dope.git（clone 后再 git fetch 这个 bundle）
+docc.bundle  ← /Users/tremblewang/Code/work/vllm/docc
+    tremble_f32_neg_abs  a3ab1b79  远端没有的提交 2
+    恢复前要先有的底：http://gitea.dopamine/calculet/docc.git（clone 后再 git fetch 这个 bundle）
+rust.bundle  ← /Users/tremblewang/Code/work/vllm/rust
+    tremble_cvx_if_loops  0835d42680b  远端没有的提交 1
+    恢复前要先有的底：http://gitea.dopamine/complier/rust.git（clone 后再 git fetch 这个 bundle）
+llama-dope: 没有远端之外的提交（或打包失败，见 errors.log）
+vllm-ascend-fork-va: 没有远端之外的提交（或打包失败，见 errors.log）
+vllm-ascend-ref: 没有远端之外的提交（或打包失败，见 errors.log）
+vllm-ascend-ref-未提交改动.patch  ← ref/vllm-ascend 分支 feat/triton-mxfp-k-scale-scatter 的 5 个未提交文件

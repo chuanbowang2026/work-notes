@@ -1,0 +1,155 @@
+
+
+# ─── FP8 权重（W8A8：激活现场量化、码直进 TU 八位模式；crates/kernels-linear/src/w8.rs 的 `linear_w8!`）───
+#
+# 码 `[K / 128, NP / 32, 8, 32, 16]`（元素 (n, k) 在 (k / 128) · 128 NP + (n / 32) · 4096 + ((k % 128) / 16) · 512 + (n % 32) · 16 + k % 16），
+# scale `[K / 128, NP]` f32。激活每行每 128 个一组量化（同 MoE 族 W8A8 的 `act_quant8`）；每个 128 段 p = m.mma(从零起, 码, 码)（aligned16），
+# v = (p · s_x) · s_w，y = bf16(0 + v₀ + v₁ + …)（按段升序）。
+
+from dopekern.refs.moe import act_quant8  # noqa: E402
+
+W8_K = (1024, 4096, 8192)
+KERNELS_W8 = tuple(f"linear_w8_r{m}_k{k}" for k in W8_K for m in ROWS)
+KERNELS_W8P = tuple(f"linear_w8p_k{k}" for k in W8_K)
+
+
+def w8_pack(codes_kn: np.ndarray) -> np.ndarray:
+    """k 主序的码 `[K, NP]`（uint8）⇒ TU 八位块序 `[K / 128, NP / 32, 8, 32, 16]`。"""
+    k, np_ = codes_kn.shape
+    return codes_kn.reshape(k // 128, 8, 16, np_ // 32, 32).transpose(0, 3, 1, 4, 2).copy()
+
+
+def w8_values(qbuf, n: int, k: int) -> np.ndarray:
+    np_ = padded(n)
+    q = np.frombuffer(qbuf, dtype=np.uint8)[: k * np_].reshape(k // 128, np_ // 32, 8, 32, 16)
+    return e4m3_values(q.transpose(0, 2, 4, 1, 3).reshape(k, np_)[:, :n])
+
+
+def quant_rows_w8(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """x `[M, K]` 的值 ⇒（码的值 `[M, K]`、s_x `[K / 128, M]`）。"""
+    m, k = x.shape
+    blocks = x.reshape(m, k // 128, 128).transpose(1, 0, 2).reshape(-1, 128)
+    q, s = act_quant8(blocks)
+    return q.reshape(k // 128, m, 128).transpose(1, 0, 2).reshape(m, k), s.reshape(k // 128, m)
+
+
+def chain_w8(x: np.ndarray, w: np.ndarray, s: np.ndarray) -> np.ndarray:
+    """x `[m, K]`（bf16 的值）、码的值 `[K, n]`、scale `[K / 128, n]` ⇒ bf16 位型 `[m, n]`。"""
+    m, k = x.shape
+    n = w.shape[1]
+    xq, sx = quant_rows_w8(x)
+    acc = np.zeros((m, n))
+    for kb in range(k // 128):
+        p = ks1v.mma_aligned16(np.zeros((m, n)), xq[:, kb * 128 : (kb + 1) * 128], w[kb * 128 : (kb + 1) * 128, :])
+        v = ks1v.mul(ks1v.mul(p, np.broadcast_to(sx[kb][:, None], (m, n))), np.broadcast_to(s[kb], (m, n)))
+        acc = ks1v.add(acc, v)
+    return ks1v.f64_to_bf16_bits(ks1v.to_bf16(acc))
+
+
+def _linear_w8(m: int | None, k: int):
+    def run(ptrs, scalars):
+        n = int(scalars["n"])
+        rows = int(scalars["rows"]) if m is None else m
+        x = ks1v.bf16_bits_to_f64(np.frombuffer(ptrs["x"], dtype="<u2")[: rows * k]).reshape(rows, k)
+        w = w8_values(ptrs["wq"], n, k)
+        s = np.frombuffer(ptrs["ws"], dtype="<f4")[: (k // 128) * padded(n)].reshape(k // 128, padded(n))[:, :n].astype(np.float64)
+        _store_rows(ptrs, chain_w8(x, w, s), int(scalars.get("ld", n)))
+
+    return run
+
+
+for _k in W8_K:
+    for _m in ROWS:
+        reference(f"linear_w8_r{_m}_k{_k}")(_linear_w8(_m, _k))
+    reference(f"linear_w8p_k{_k}")(_linear_w8(None, _k))
+
+
+def w8_x(rng, rows: int, k: int) -> np.ndarray:
+    """激活（bf16 位型）：标准正态；第 0 行第 0 组全 0（量化的下限）、第 1 组放大 2¹²、最后一组缩小 2⁻²⁰（码落进次正规）。"""
+    x = rng.standard_normal((rows, k))
+    x[0, :128] = 0.0
+    if k >= 384:
+        x[0, 128:256] *= 2.0**12
+        x[0, -128:] *= 2.0**-20
+    return ks1v.f64_to_bf16_bits(ks1v.to_bf16(x)).astype(np.uint16)
+
+
+def w8_case(name, rng, *, rows: int, k: int, n: int, xrows: int | None = None, prefill: bool = False) -> Case:
+    codes = np.zeros((k, padded(n)), dtype=np.uint8)
+    c = rng.integers(0, 256, size=(k, n)).astype(np.uint8)
+    codes[:, :n] = np.where((c & 0x7F) == 0x7F, c ^ 0x01, c)  # 不出 NaN 码；补的列是 0 码
+    x = w8_x(rng, xrows or rows, k)
+    return Case(
+        name=name,
+        values={"n": n, **({"rows": rows} if prefill else {})},
+        buffers={
+            "x": x.astype("<u2").tobytes(),
+            "wq": w8_pack(codes).tobytes(),
+            "ws": f8_scales(rng, n, k).astype("<f4").tobytes(),
+            "y": np.full(rows * n, NAN_FILL, dtype="<u2").tobytes(),
+        },
+        full_writes=("y",),
+    )
+
+
+def _gen_w8(m: int, k: int):
+    def gen(rng):
+        return [w8_case(f"n{n}", rng, rows=m, k=k, n=n) for n in (256, 768, 1280)]
+
+    return gen
+
+
+def _gen_w8p(k: int):
+    rb = F8_RB[k]
+
+    def gen(rng):
+        shapes = ((rb, 256), (2 * rb + 5, 768), (3 * rb, 512))
+        return [w8_case(f"t{t}_n{n}", rng, rows=t, k=k, n=n, xrows=-(-t // rb) * rb, prefill=True) for t, n in shapes]
+
+    return gen
+
+
+for _k in W8_K:
+    for _m in ROWS:
+        _register_f8(f"linear_w8_r{_m}_k{_k}", _gen_w8(_m, _k), streamed=True)
+    _register_f8(f"linear_w8p_k{_k}", _gen_w8p(_k), streamed=True)
+
+
+W8F = "crates/kernels-linear/src/w8.rs"
+MUTANTS += [
+    Mutant(
+        name="w8-split-boundary",
+        file=W8F,
+        old="let mine = hb - rank * (2 * hb - blocks);",
+        new="let mine = hb - rank * (2 * hb - blocks) - rank;",
+        kernels=("linear_w8_r1_k1024", "linear_w8_r4_k1024"),
+        boundary=True,
+        why="W8A8 解码两核分界错一块：1 号核少算它的最后一个列块",
+    ),
+    Mutant(
+        name="w8-scale-order",
+        file=W8F,
+        old="$bs.broadcast($sw.rows(kb, 1));",
+        new="$bs.broadcast($sw.rows(kb / 2, 1));",
+        kernels=("linear_w8_r1_k1024", "linear_w8p_k1024"),
+        why="W8A8 取错了权重 scale 的行：积乘了别的 128 段的 scale",
+    ),
+    Mutant(
+        name="w8-quant-no-floor",
+        file=W8F,
+        old="am.max(am, 1.0e-10f32);",
+        new="am.max(am, 0.0f32);",
+        kernels=("linear_w8_r1_k1024",),
+        boundary=True,
+        why="激活量化没有下限：全 0 的一组 1 / 0 得 inf，码成 NaN（用例第 0 行第 0 组全 0）",
+    ),
+    Mutant(
+        name="w8-pf-tail-rows",
+        file=W8F,
+        old="let left = dopekern_core::umin!(rows - mb * M, M);",
+        new="let left = M;",
+        kernels=("linear_w8p_k1024",),
+        boundary=True,
+        why="W8A8 预填最后一块不按真行数收：补的那几行也写回 y（写出声明的范围）",
+    ),
+]

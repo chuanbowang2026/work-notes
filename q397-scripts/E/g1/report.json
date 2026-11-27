@@ -1,0 +1,1331 @@
+{
+ "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts",
+ "seed": 0,
+ "gates": [
+  "ref",
+  "elf"
+ ],
+ "cases": [
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 513
+    }
+   },
+   "notes": [],
+   "seconds": 1.75,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 1539
+    }
+   },
+   "notes": [],
+   "seconds": 4.5,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n1280",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 2565
+    }
+   },
+   "notes": [],
+   "seconds": 7.53,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 4104
+    }
+   },
+   "notes": [],
+   "seconds": 11.83,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n256_tiny",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 513
+    }
+   },
+   "notes": [],
+   "seconds": 1.77,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 1539
+    }
+   },
+   "notes": [],
+   "seconds": 4.54,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 2692
+    }
+   },
+   "notes": [],
+   "seconds": 20.53,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 8076
+    }
+   },
+   "notes": [],
+   "seconds": 52.26,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n1280",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 13460
+    }
+   },
+   "notes": [],
+   "seconds": 81.87,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 21536
+    }
+   },
+   "notes": [],
+   "seconds": 122.56,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n256_tiny",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 2692
+    }
+   },
+   "notes": [],
+   "seconds": 20.92,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 8076
+    }
+   },
+   "notes": [],
+   "seconds": 50.93,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 5372
+    }
+   },
+   "notes": [],
+   "seconds": 33.2,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 16116
+    }
+   },
+   "notes": [],
+   "seconds": 92.22,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n1280",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 26860
+    }
+   },
+   "notes": [],
+   "seconds": 150.27,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 42976
+    }
+   },
+   "notes": [],
+   "seconds": 253.09,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n256_tiny",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 5372
+    }
+   },
+   "notes": [],
+   "seconds": 32.35,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 16116
+    }
+   },
+   "notes": [],
+   "seconds": 89.26,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t16_n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 1216
+    }
+   },
+   "notes": [],
+   "seconds": 5.92,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t37_n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 10579
+    }
+   },
+   "notes": [],
+   "seconds": 49.81,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t48_n512",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 7088
+    }
+   },
+   "notes": [],
+   "seconds": 32.36,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t17_n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 18720
+    }
+   },
+   "notes": [],
+   "seconds": 88.37,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t37_n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 10579
+    }
+   },
+   "notes": [],
+   "seconds": 53.61,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t16_n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 4684
+    }
+   },
+   "notes": [],
+   "seconds": 23.68,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t37_n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 41791
+    }
+   },
+   "notes": [],
+   "seconds": 330.21,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t48_n512",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 27896
+    }
+   },
+   "notes": [],
+   "seconds": 182.66,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t17_n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 74208
+    }
+   },
+   "notes": [],
+   "seconds": 549.38,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t37_n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 41791
+    }
+   },
+   "notes": [],
+   "seconds": 359.03,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t16_n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 9308
+    }
+   },
+   "notes": [],
+   "seconds": 50.44,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t37_n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 83407
+    }
+   },
+   "notes": [],
+   "seconds": 577.19,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t48_n512",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 55640
+    }
+   },
+   "notes": [],
+   "seconds": 448.62,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t17_n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 148192
+    }
+   },
+   "notes": [],
+   "seconds": 742.81,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t37_n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 83407
+    }
+   },
+   "notes": [],
+   "seconds": 426.37,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 513
+    }
+   },
+   "notes": [],
+   "seconds": 1.86,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 1539
+    }
+   },
+   "notes": [],
+   "seconds": 4.9,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n1280",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 2565
+    }
+   },
+   "notes": [],
+   "seconds": 7.92,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 4104
+    }
+   },
+   "notes": [],
+   "seconds": 12.23,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n256_tiny",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 513
+    }
+   },
+   "notes": [],
+   "seconds": 1.9,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r1_k4096",
+   "family": "linear",
+   "case": "n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 1539
+    }
+   },
+   "notes": [],
+   "seconds": 4.8,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 2692
+    }
+   },
+   "notes": [],
+   "seconds": 17.87,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 8076
+    }
+   },
+   "notes": [],
+   "seconds": 48.52,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n1280",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 13460
+    }
+   },
+   "notes": [],
+   "seconds": 81.58,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 21536
+    }
+   },
+   "notes": [],
+   "seconds": 122.5,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n256_tiny",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 2692
+    }
+   },
+   "notes": [],
+   "seconds": 17.38,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k4096",
+   "family": "linear",
+   "case": "n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 8076
+    }
+   },
+   "notes": [],
+   "seconds": 47.5,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 5372
+    }
+   },
+   "notes": [],
+   "seconds": 31.87,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 16116
+    }
+   },
+   "notes": [],
+   "seconds": 93.08,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n1280",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 26860
+    }
+   },
+   "notes": [],
+   "seconds": 157.57,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 42976
+    }
+   },
+   "notes": [],
+   "seconds": 238.98,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n256_tiny",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 5372
+    }
+   },
+   "notes": [],
+   "seconds": 32.89,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8_r8_k8192",
+   "family": "linear",
+   "case": "n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 16116
+    }
+   },
+   "notes": [],
+   "seconds": 93.11,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t16_n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 1216
+    }
+   },
+   "notes": [],
+   "seconds": 6.19,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t37_n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 10579
+    }
+   },
+   "notes": [],
+   "seconds": 52.49,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t48_n512",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 7088
+    }
+   },
+   "notes": [],
+   "seconds": 33.19,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t17_n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 18720
+    }
+   },
+   "notes": [],
+   "seconds": 90.06,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k1024",
+   "family": "linear",
+   "case": "t37_n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 10579
+    }
+   },
+   "notes": [],
+   "seconds": 54.65,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t16_n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 4684
+    }
+   },
+   "notes": [],
+   "seconds": 24.48,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t37_n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 41791
+    }
+   },
+   "notes": [],
+   "seconds": 214.63,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t48_n512",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 27896
+    }
+   },
+   "notes": [],
+   "seconds": 140.46,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t17_n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 74208
+    }
+   },
+   "notes": [],
+   "seconds": 342.72,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t37_n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 41791
+    }
+   },
+   "notes": [],
+   "seconds": 221.32,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t16_n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 9308
+    }
+   },
+   "notes": [],
+   "seconds": 50.39,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t37_n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 83407
+    }
+   },
+   "notes": [],
+   "seconds": 376.58,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t48_n512",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 55640
+    }
+   },
+   "notes": [],
+   "seconds": 256.22,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t17_n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 148192
+    }
+   },
+   "notes": [],
+   "seconds": 562.29,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k8192",
+   "family": "linear",
+   "case": "t37_n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 83407
+    }
+   },
+   "notes": [],
+   "seconds": 339.02,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/tc/dopekern-E/target/dopekern/artifacts-check"
+  }
+ ],
+ "mutate": []
+}

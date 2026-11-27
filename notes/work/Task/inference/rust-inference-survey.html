@@ -1,0 +1,329 @@
+<title>KS1 Rust 推理框架调研</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (~920px) for prose, tables break out to full column width with their own horizontal scroll. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #5b6876;
+  --line: #d7dde4;
+  --accent: #0e7a6f;
+  --accent-soft: #e2f1ef;
+  --warn: #a15c07;
+  --warn-soft: #fbf0dc;
+  --font-display: "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  --font-body: "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151b; --surface: #16202a; --ink: #e3e9ef; --muted: #98a6b4; --line: #2a3744;
+    --accent: #4fc4b4; --accent-soft: #143430; --warn: #e5a54b; --warn-soft: #33270f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151b; --surface: #16202a; --ink: #e3e9ef; --muted: #98a6b4; --line: #2a3744;
+  --accent: #4fc4b4; --accent-soft: #143430; --warn: #e5a54b; --warn-soft: #33270f;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+header { display: flex; flex-direction: column; gap: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 20px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 24px; margin: 0 0 4px; text-wrap: balance; display: flex; gap: 12px; align-items: baseline; }
+h2 .n { font-family: var(--font-mono); font-size: 14px; color: var(--accent); }
+h3 { font-family: var(--font-display); font-size: 17px; margin: 18px 0 6px; }
+p { margin: 0; max-width: 68ch; }
+.meta { color: var(--muted); font-size: 13px; }
+section { display: flex; flex-direction: column; gap: 14px; }
+ul, ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
+strong { font-weight: 600; }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; }
+.verdict { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
+.verdict ol { gap: 8px; }
+.note { background: var(--warn-soft); border: 1px solid var(--line); padding: 12px 16px; font-size: 14px; color: var(--ink); }
+.note b { color: var(--warn); }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.55; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--font-display); font-weight: 600; font-size: 13px; background: var(--accent-soft); color: var(--ink); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.num, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { display: inline-block; font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--line); white-space: nowrap; }
+.tag.p0 { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.tag.p1 { background: var(--accent-soft); color: var(--accent); }
+.tag.p2 { color: var(--muted); }
+.tag.risk { background: var(--warn-soft); color: var(--warn); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card h3 { margin: 0; }
+.diagram { background: var(--surface); border: 1px solid var(--line); padding: 16px; overflow-x: auto; }
+.sources { font-size: 13px; color: var(--muted); }
+.sources a { color: var(--accent); word-break: break-all; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+footer { border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+@media (max-width: 520px) { body { font-size: 14.5px; } h2 { font-size: 21px; } }
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">调研报告 · 2026-11-20 修订 · 供新框架立项参考</div>
+  <h1>KS1 Rust 推理框架调研</h1>
+  <p class="meta">目标：用 Rust 自研推理框架，兼容 vLLM / SGLang 的核心优化，跑在 KS1 NPU 上。回答四个问题：业界类似 ATOM 的自研框架怎么做、要兼容哪些 feature、怎么贴合我们的 NPU、拿哪个模型宣传"比 vLLM 快"。资料来源：公开网页（截至 11-19）、内网 Gitea 各仓库、《整模型编译路线与 Agent 端到端》（11-19）、我们在 npu3 上的实测。</p>
+</header>
+
+<section class="verdict">
+  <h2>结论</h2>
+  <ol>
+    <li><strong>新框架的定位：取代"vLLM + Python 插件"这一层，成为整模型程序之上的 Rust 服务与调度层。</strong>
+      <ul>
+        <li>现状：整模型编译路线已经端到端跑通 Qwen3.6-35B（16 芯粒单路 194 tok/s，8 芯粒常驻服务 145 tok/s，AC OS 在用），服务层用的是 vLLM 0.32 加 Python 插件（2,108 行）、dort 服务协议客户端（872 行）。</li>
+        <li>缺口：Agent 级的能力全卡在这一层和引擎机制上：并发只有 1 路、只支持贪心、没有跨会话的前缀复用、上下文封顶 32K、取消不完整。</li>
+        <li>风险：插件依赖的 vLLM V1 运行器在 0.34 里已经被删，升级就跑不了。</li>
+      </ul>
+      这一层用 Rust 重写，正好落在新框架的目标上。</li>
+    <li><strong>照 ATOM 的模式做。</strong>ATOM 是 AMD 的引擎：从 1200 行的 nano-vllm 起步，架构照搬 vLLM V1，kernel 换成自家的 aiter，既能独立运行，也能作为 vLLM / SGLang 的插件。我们这边的对应关系是：整模型程序和 dopekern 负责 kernel，dort 负责运行时，新框架负责服务与调度。</li>
+    <li><strong>Rust 负责主机侧，计算交给设备上的程序。</strong>vLLM 5 月合入的 Rust 前端把每 token 的前端开销从 75 µs 降到 24 µs；Dynamo 的 25 个 crate 也都是 Rust。我们的 dort、dopeadapter、dopekern、calBLAS 已经是 Rust，新框架可以和它们放在同一个工作区里直接依赖。</li>
+    <li><strong>首版要交付的是 Agent 级能力，不只是跑得快。</strong>harness 要的东西分两类：
+      <ul>
+        <li>服务层自己就能做的：三种接口（Chat、Responses、Anthropic Messages）、工具调用与思考内容解析、对不认识字段的容忍、上下文上报；</li>
+        <li>要和引擎一起做的：多槽并发、和设备 KV 块绑定的前缀复用、设备采样、取消，以及截断、分叉、换出。</li>
+      </ul>
+      vLLM / SGLang 的经典优化（分页 KV、连续批处理、前缀缓存、调度重叠、投机解码）在我们这里都要落到"整模型程序的多槽批程序 + dort 服务协议 v3"上。</li>
+    <li><strong>宣传亮点分两层。</strong>
+      <ul>
+        <li>原始速度已经有了：Qwen3.6-35B 单路 194 tok/s，高于 A100 上 vLLM 的 172（FP8）和 Spark 的 66.9，可以直接用；</li>
+        <li>新框架自己的亮点是 Agent 体验：同一套整模型程序，并发从 1 路做到 4–8 路，命中前缀后增量轮的首 token ≤ 2 s，三种接口、五个 harness 都能用。</li>
+      </ul>
+      另外，逐算子插件路线（vllm-dope）在同一块板上只能跑到个位数 tok/s，对比之下差距是一个数量级。</li>
+    <li><strong>立项前要和老板对齐分工。</strong>需要对齐的点：
+      <ul>
+        <li>CES 文档写着"逐算子路线暂缓，我在设计新架构"；</li>
+        <li>整模型路线报告里，calBLAS、docc、dort 各自也有一长串 P0；</li>
+        <li>新框架负责什么、dort 服务协议 v3 由谁来定，要先说清楚。</li>
+      </ul></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">1</span>主流自研推理框架</h2>
+  <p>共同规律是：自研框架都不是从零发明调度算法，而是在 vLLM / SGLang 已经验证过的架构上，换上自家 kernel 和硬件特有的调度，再在特定模型和硬件上宣称比上游快。</p>
+  <div class="tablebox"><table>
+    <thead><tr><th>框架</th><th>出品 / 语言</th><th>架构要点</th><th>和我们的关系</th></tr></thead>
+    <tbody>
+      <tr><td><strong>ATOM</strong><br><span class="meta">AiTer Optimized Model</span></td><td>AMD ROCm，MIT，Python（约 49 万行）</td><td>
+        <ul>
+          <li>从 nano-vllm 改出来，照搬 vLLM V1：LLMEngine → 每个 DP rank 一个 EngineCore 进程 → Scheduler / BlockManager + ModelRunner；</li>
+          <li>kernel 全部用 aiter；</li>
+          <li>有 vLLM / SGLang / RTP-LLM 三种插件形态；</li>
+          <li>宣称 MI355X 跑 DeepSeek-V4 时，每 GPU 吞吐在多数区间持平或超过 B200 上的 vLLM；作为插件挂进 vLLM 时，交互速度提升 1.35 倍。</li>
+        </ul></td><td><strong>最值得照抄的模式</strong>：小引擎 + 自家算子库 + 上游插件</td></tr>
+      <tr><td><strong>DeepInfer</strong></td><td>DeepSeek，2026-10-20 开源，Apache-2.0</td><td>
+        <ul>
+          <li>基于 vLLM 改造，自研调度器，异步调度默认开启；</li>
+          <li>只支持 V4.1-Flash，只跑 SM100 和昇腾 950；</li>
+          <li>KV 缓存系统、PD 分离没开源。</li>
+        </ul></td><td>说明"只为一个模型深度优化"的路线可行，和我们的"一个模型一份整模型程序"同一思路</td></tr>
+      <tr><td>nano-vllm / mini-sglang</td><td>1.2k / 5k 行 Python</td><td>用极少的代码实现前缀缓存、TP、图捕获、overlap 调度；有人 fork 了 mini-sglang 跑昇腾</td><td>首版调度骨架的参照，代码量级可以对标</td></tr>
+      <tr><td>xLLM</td><td>京东，开放原子基金会</td><td>服务层和引擎层分离，图执行、xTensor 显存管理、多级流水重叠；主攻昇腾</td><td>宣称吞吐是 vllm-ascend 的 2.2 倍，也是"同硬件对比插件路线"的口径</td></tr>
+      <tr><td>vllm-ascend / MindIE</td><td>华为</td><td>vllm-ascend 走 vLLM 的硬件插件机制</td><td>和我们的 vllm-dope、整模型插件同类；同样被 vLLM 的版本节奏牵着走</td></tr>
+      <tr><td>vLLM Rust 前端</td><td>vLLM 主线，2026-05</td><td>Rust 替换 Python API server，通过 ZMQ + msgpack 连 EngineCore；预处理密集的负载下 837 对 162 req/s</td><td>证明 Rust 在主机侧的收益</td></tr>
+      <tr><td>NVIDIA Dynamo</td><td>Rust，v1.6 共 25 个 crate</td><td>集群层：KV 感知路由、KV 块管理、PD 编排；有 V2 版工具调用和 reasoning 解析器</td><td>多机阶段可以参考；解析器可以借鉴</td></tr>
+      <tr><td>mistral.rs、vllm.rs / candle-vllm、rvLLM、pegainfer</td><td>社区纯 Rust</td><td>分页注意力、前缀缓存、CUDA graph、OpenAI / Anthropic API；vllm.rs 的核心调度加注意力不到 5000 行</td><td>Rust 侧的数据结构和 API 层可以借鉴；性能都是作者自报</td></tr>
+      <tr><td>TGI</td><td>HF，Rust router</td><td>2025-12 起进入维护模式，HF 推荐迁移到 vLLM / SGLang</td><td>反面教材：只做 router，不掌握执行层就会落后</td></tr>
+      <tr><td>ds4（antirez）</td><td>C，单模型引擎</td><td>只为 DeepSeek V4 Flash 优化；M5 Max 上 decode 35–40 tok/s</td><td>CES 文档里 Mac 512 GB 的对比对象</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">2</span>要兼容的能力</h2>
+  <p>"兼容 vLLM / SGLang"按三层理解：</p>
+  <ul>
+    <li><strong>接口兼容</strong>：OpenAI Chat、Responses、Anthropic Messages 三种接口，HF 模型目录，各家工具调用格式。harness 换我们的服务不用改代码。</li>
+    <li><strong>能力对齐</strong>：下表的 feature。</li>
+    <li><strong>形态兼容</strong>（可选）：像 ATOM 一样，核心也能作为 vLLM / SGLang 的后端。</li>
+  </ul>
+  <p>右边两列写在我们的栈上由谁实现、现在做到哪，编号对应整模型路线报告里的清单。</p>
+
+  <h3>2.1 服务层自己就能做（新框架全权负责）</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>档</th><th>能力</th><th>要点</th><th>现状</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag p0">首版</span></td><td>三种接口</td><td>Codex 只认 Responses，Claude Code 只认 Messages，其余都能用 Chat；流式要有明确的结束信号（<code>finish_reason</code>、<code>response.completed</code>、<code>message_stop</code>）</td><td>只有 Chat 通；vLLM 的 Responses 只对 gpt-oss 完整，其他模型的多轮历史会被悄悄丢掉</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>工具调用与思考内容解析</td><td>每个模型族一个解析器（qwen3_coder、deepseek_v4、glm47、harmony……）；思考字段 <code>reasoning</code> 和 <code>reasoning_content</code> 两个都带；Codex 的 apply_patch 是 custom 工具</td><td>靠 vLLM 自带</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>对 harness 的容忍</td><td>
+        <ul>
+          <li>不认识的字段跳过，不回 400；</li>
+          <li>没给输出上限时按剩余窗口钳；</li>
+          <li>上下文溢出的报错措辞要能被识别；</li>
+          <li>思考强度遇到不支持的档位，夹到可用档；</li>
+          <li>developer 角色改写成 system；</li>
+          <li>首包慢时先发响应头保活（harness 的首包上限是 180–300 s）。</li>
+        </ul></td><td>报告第 3.2 节列了 12 条，大多要逐条处理</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>上下文上报与 usage</td><td>如实报 <code>max_model_len</code>（harness 不认识模型时会按 128K–1M 估）；<code>cached_tokens</code> 要报</td><td>—</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>采样参数按模型卡缺省</td><td>Codex 不发采样参数，pi 只发显式设置的，服务端要按模型卡的缺省值来；设备采样上线前，对非贪心请求明确拒绝并说明原因，不要悄悄按贪心跑</td><td>现在是悄悄按贪心跑</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>结构化输出</td><td>tool_choice=required、JSON schema；Rust 有 llguidance 可以直接用，每步生成语法位掩码交给设备</td><td>拒绝</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>2.2 要和引擎（整模型程序 / dort）一起做</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>档</th><th>vLLM / SGLang 的对应</th><th>在我们的栈上怎么做</th><th>现状（报告编号）</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag p0">首版</span></td><td>连续批处理 + 分页 KV</td><td>调度器维护槽位和块表；整模型程序提供 B ≤ 16 的批程序（先 B=4，再 8 / 16），元数据放在设备缓冲里；dort 服务协议 v3 改成一步一批</td><td>并发 1；批程序、多序列 KV 都是 P0（S1、K1–K3、R1、E1）</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>前缀缓存（Radix / 块哈希）</td><td>Radix 树挂在设备 KV 块上，跨会话共享系统提示（Claude Code 约 33K）；混合模型（GDN）的状态只能在存过状态点的位置命中，要和状态存点一起设计</td><td>只有同一条序列续接时复用；第二轮复用 151 个 token，首 token 74 ms（S2、E3）</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>调度与设备重叠</td><td>dort 的 <code>submit / poll / collect</code>：同一模型两个作业在途，第 N 步在跑时主机准备第 N+1 步</td><td>插件是同步调度（E1）</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>设备采样、logprobs、logits 改写</td><td>温度、top-k / p / min-p、惩罚在卡上做；语法位掩码、logit_bias 作用在 logits 上；主机每步只读几百字节</td><td>只有贪心（K4、K5、S4）</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>取消</td><td>客户端断开后，按批、按块停；接上作业中止</td><td>预填一整段跑完才停（R2、H3）</td></tr>
+      <tr><td><span class="tag p0">首版</span></td><td>chunked prefill、长上下文</td><td>预填块对齐 16 / 31 行；位置上限做到 128K；冷启动要防 harness 的 300 s 超时</td><td>32K 封顶；32K 冷启动推算约 110 s（S3、K6、K7、C2）</td></tr>
+      <tr><td><span class="tag p1">第二阶段</span></td><td>投机解码（MTP / EAGLE / DFLASH）</td><td>程序内的 MTP 草稿头 + 多行校验 + 状态回滚；草稿数对齐 tile 档位</td><td>有多行校验件，还没有收益；27B 上是 P0（S6）</td></tr>
+      <tr><td><span class="tag p1">第二阶段</span></td><td>截断、分叉、换出换入</td><td>会话回退、委派子代理、多会话交替时不整段重算；KV 和状态快照到主机</td><td>无（R4、R5）</td></tr>
+      <tr><td><span class="tag p1">第二阶段</span></td><td>多模型同时常驻</td><td>主模型 + ASR / TTS / OCR 同时在线；按芯粒分区</td><td>一板一进程（R3、R7）</td></tr>
+      <tr><td><span class="tag p2">后置</span></td><td>PD 分离、多 LoRA、多机</td><td>先做单机；多机参考 Dynamo</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>怎么贴合我们的 NPU</h2>
+  <h3>3.1 两条执行路线的现状</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>路线</th><th>是什么</th><th>代表数据</th><th>对新框架的意义</th></tr></thead>
+    <tbody>
+      <tr><td><strong>整模型程序</strong>（主路线）</td><td>整个模型的一步（所有层加芯粒间交换）编成一个 calbin，主机每步调用一次</td><td class="num">Qwen3.6-35B：16 芯粒 194 tok/s，8 芯粒 145 tok/s<br>DS4.1-Flash：16 芯粒约 31 tok/s<br>Qwen3-8B：142 ms/步</td><td>新框架的主要执行单元；调度器按"模型 × 批档位 × 程序入口（解码 / 预填 / 校验 / 采样）"选程序</td></tr>
+      <tr><td>逐算子 + 层程序</td><td>dopekern 原生 kernel，layerprog 把一层合成一份程序；vllm-dope / sglang-dope 走 Triton 版</td><td class="num">sglang-dope Qwen3-8B：单芯粒 4.26 tok/s，两芯粒 + DFLASH 10.2</td><td>新模型的快速接入通道和数值参照；CES 文档说暂缓</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>3.2 设计必须围绕的几个"价格"</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>项</th><th>实测</th><th>对框架的含义</th></tr></thead>
+    <tbody>
+      <tr><td>Python 逐次发射</td><td class="num">约 2 ms / 次</td><td>逐算子插件路线的主要损失，也是整模型程序要解决的问题</td></tr>
+      <tr><td>设备作业固定价 / 链内每节</td><td class="num">约 115 µs / 约 31 µs</td><td>一步只发一个或少数几个常驻作业</td></tr>
+      <tr><td>每步跨芯粒汇聚</td><td class="num">35B：约 200 次 / token</td><td>Qwen3.6 16 芯粒的 5 ms 里约一半是可以去掉的固定开销；工程上可达约 2.5 ms（约 390 tok/s）</td></tr>
+      <tr><td>长上下文解码</td><td class="num">每 1K 位置 +0.305 ms</td><td>按序列切分 KV 后可降到约 0.015 ms</td></tr>
+      <tr><td>预填</td><td class="num">矩阵部分 665–760 tok/s；注意力每 1K 位置每 16 行 +2 ms</td><td>首 token 时间是 Agent 体验的瓶颈，前缀复用比预填提速更快见效</td></tr>
+      <tr><td>行数台阶</td><td class="num">按 1 / 2 / 4 / 8 / 16 行分档</td><td>批大小、草稿数、预填块都对齐档位；我们实测验证 2 个草稿时，16 行 tile 贵 6 倍，2 行 tile 只贵 1.17 倍</td></tr>
+      <tr><td>流水深度</td><td class="num">同一模型 2 个作业在途</td><td>调度器最多提前一步</td></tr>
+      <tr><td>容量</td><td class="num">每芯粒 32 GB，DDR 窗默认 12.86 GB；运行期偏移 &lt; 4 GiB</td><td>KV 池、多槽、128K 的容量规划要和编译器一起定（C2）</td></tr>
+      <tr><td>混合模型状态</td><td class="num">Qwen3.8-27B 每条序列约 78 MB</td><td>并发路数受状态槽数限制，要和 KV 池分开算</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>3.3 建议的分层</h3>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  A["接口层（Rust，新框架）<br/>Chat · Responses · Anthropic Messages · 工具 / 思考解析 · 容忍规则 · 保活"] --> B
+  B["调度层（Rust，新框架）<br/>多槽连续批处理 · 块表 · Radix 前缀缓存（含混合模型状态存点）<br/>按 1/2/4/8/16 分档 · 取消 · 截断 / 分叉 / 换出 · llguidance 语法掩码"] --> C
+  C["执行编排（Rust，新框架）<br/>元数据写设备缓冲 · 两个作业在途 · 按模型 × 档位 × 入口选程序"] --> D1 & D2
+  D1["整模型程序（主路线）<br/>calBLAS 生成 · 解码各批档 / 预填 / MTP 校验 / 采样入口"] --> E
+  D2["逐算子 + 层程序（新模型快速接入）<br/>dopekern · layerprog"] --> E
+  E["dort（Rust 运行时）<br/>calbin serve 协议 v3 · submit / poll / collect · 多芯粒链与交换"] --> F["KS1 板 · 2 / 4 / 8 / 16 芯粒"]
+</pre>
+  </div>
+  <p class="meta">新框架负责上面三层，整模型程序、kernel、编译器、运行时、固件仍由各自的团队负责。两边的接口就是 dort 服务协议 v3（一步一批、元数据在设备缓冲里、多槽、取消、复用上报），应该由新框架和 dort、calBLAS 一起定。</p>
+
+  <h3>3.4 设计原则</h3>
+  <div class="grid2">
+    <div class="card"><h3>一步 = 一个常驻程序</h3><p>调度器不逐个发算子，而是选好"模型 × 批档位 × 入口"对应的程序，填好设备缓冲里的元数据，推一个作业。</p></div>
+    <div class="card"><h3>前缀复用优先于预填提速</h3><p>Agent 每轮都重发整段上下文。块级前缀命中后，增量轮只预填新增的部分（新增 1K 时实测 1.3–2.8 s），比把冷启动从 110 s 压到 15 s 容易得多。</p></div>
+    <div class="card"><h3>按 tile 分档</h3><p>批大小、草稿数、预填块都对齐 1 / 2 / 4 / 8 / 16 行，档位要算进 calbin 的程序数和常驻预算。</p></div>
+    <div class="card"><h3>采样上卡，少读回</h3><p>词表 24.8 万，一行 logits 约 0.5 MB。采样、语法掩码、logprobs 都在卡上做，主机每步只读选中的 token 和少量统计。</p></div>
+    <div class="card"><h3>多芯粒按模型选策略</h3><p>35B 用 8 / 16 芯粒张量并行跑整模型程序；稠密 27B 先 2 芯粒加 MTP；超大 MoE 用 16 芯粒整步程序加推模式汇聚。</p></div>
+    <div class="card"><h3>用现成的判卷做验收</h3><p>沿用逐 token 对拍和 R1 / R2 / R3 判卷：新框架首版要和现有的 8 芯粒服务在 Qwen3.6-35B 上逐 token 一致，并在 AC OS 的五个 harness 上跑通固定任务。</p></div>
+  </div>
+
+  <h3>3.5 复用还是自研</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>组件</th><th>建议</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td>dort（含 calbin serve）</td><td><strong>直接依赖</strong>，一起定协议 v3</td><td>已经是 Rust；作业号、故障分级、板锁、多芯粒链、推了就回的接口都已经做扎实</td></tr>
+      <tr><td>整模型程序（calBLAS）</td><td><strong>作为主执行单元</strong></td><td>Qwen3.6-35B、DS4.1 已经上板；批程序、采样入口等由 calBLAS 提供，新框架给出调度侧的需求</td></tr>
+      <tr><td>dopekern、docc-kabi</td><td>直接依赖</td><td>新模型的快速接入和小件（采样、norm、rope）；⚠ 11-18 才建仓，还没有板上性能数据</td></tr>
+      <tr><td>现有 Python 插件（2,108 + 872 行）</td><td>参照后替换</td><td>它是"vLLM 能做什么、不能做什么"的样本；V1 运行器已被删，不宜继续投入</td></tr>
+      <tr><td>接口、调度、前缀缓存、KV 管理</td><td><strong>自研</strong>（Rust）</td><td>参考 nano-vllm / mini-sglang / vllm.rs 的量级，5000 行以内可以做出核心</td></tr>
+      <tr><td>tokenizer、chat 模板、语法约束</td><td>直接用 HF <code>tokenizers</code>、minijinja、llguidance</td><td>成熟的 Rust 生态</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">4</span>宣传亮点：哪个模型能比 vLLM 快</h2>
+  <p>"比 vLLM 快"有三个口径。原始速度上，整模型路线已经有可以直接用的数字；新框架自己的贡献主要在第二、三个口径上。</p>
+  <div class="tablebox"><table>
+    <thead><tr><th>口径</th><th>模型 / 场景</th><th>现有证据</th><th>可以宣传的说法</th><th>注意</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag p0">① 对 GPU 上的 vLLM</span></td><td><strong>Qwen3.6-35B-A3B</strong> 单路解码<br><span class="meta">CES P0，Spark Agent 教程的默认模型</span></td><td>16 芯粒 194 tok/s、8 芯粒 145 tok/s【实测】；A100-80G 上 vLLM（FP8）172 tok/s；Spark 66.9（加 MTP 约 108）</td><td>"Qwen3.6-35B 单路 194 tok/s，超过 A100 上的 vLLM，是 Spark 的 2.9 倍"</td><td>要写明芯粒数、BF16 对 FP8、单路贪心、上下文长度；长上下文会降（4K 时 158）</td></tr>
+      <tr><td><span class="tag p0">② 同一块板，对 vLLM 服务层</span></td><td>Qwen3.6-35B 的 <strong>Agent 负载</strong></td><td>现有 vLLM 插件只能 1 路；批程序按 B ≤ 16 推算：B=8 合计约 900 tok/s（每路约 112），B=16 约 1,220</td><td>"同一套整模型程序，换成我们的框架：并发 1 → 8 路，合计吞吐约 6 倍；命中前缀的增量轮首 token ≤ 2 s；Claude Code、Codex、OpenCode 都能接"</td><td>依赖批程序（S1）和协议 v3；推算数字要实测后才能对外</td></tr>
+      <tr><td><span class="tag p0">③ 同一块板，对逐算子插件</span></td><td>Qwen3-8B、Qwen3.6-35B</td><td>8B：sglang-dope 单芯粒 4.26 tok/s，整模型程序 142 ms/步（约 7 tok/s）；35B：逐算子约 11 tok/s，整模型程序 145–194</td><td>"同样在 KS1 上，比 vLLM 插件路线快 10 倍以上"</td><td>对内有说服力；对外要讲清楚 vLLM 插件是我们自己的逐算子适配</td></tr>
+      <tr><td><span class="tag p1">次选</span></td><td><strong>DeepSeek V4.1-Flash</strong>（16 芯粒）</td><td>上下文 1000 时每步 32.68 ms，约 31 tok/s【实测】；逐 kernel 路线 1.03 tok/s</td><td>"单台机器原生精度跑 552B，单台 Spark 跑不了"</td><td>要做完 Agent 级机制才能演示</td></tr>
+      <tr><td><span class="tag risk">弱点</span></td><td>稠密 Qwen3.8-27B</td><td>两芯粒现有读数约 8–11 tok/s，Spark 11.9</td><td>不作主打；要靠 MTP 和多芯粒切分</td><td>博主一定会测</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>测法要先定下来。</b>原始速度参照博主的口径（llama-bench 的 pp2048 / tg32，空上下文和 32k 各一次）；Agent 体验用报告第 1.3 节的验收线：增量轮首 token ≤ 2 s、32K 冷启动 ≤ 15 s、32K 上下文单路 ≥ 60 tok/s、≥ 4 路每路 ≥ 50 tok/s、断开 ≤ 0.1 s 停。对外数字要写清芯粒数、精度和对比对象的版本，并附复现脚本。</div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>建议的推进顺序（两人）</h2>
+  <div class="tablebox"><table>
+    <thead><tr><th>阶段</th><th>交付</th><th>验收</th></tr></thead>
+    <tbody>
+      <tr><td class="num">第 1–2 周</td><td>
+        <ul>
+          <li>Rust 服务骨架：三种接口、tokenizer 与 chat 模板、Qwen3.6 的工具和思考解析、容忍规则；</li>
+          <li>直接接现有的 dort calbin serve（协议 v2，单槽），替换掉 vLLM 插件。</li>
+        </ul></td><td>在 8 芯粒服务上和现有 vLLM 插件逐 token 一致；Claude Code、Codex、OpenCode 能连上并完成简单任务</td></tr>
+      <tr><td class="num">第 3–4 周</td><td>调度层：槽位与块表、Radix 前缀缓存（先只做纯注意力层，GDN 状态存点和 calBLAS 一起设计）、取消、两个作业在途；和 dort、calBLAS 定协议 v3</td><td>跨会话命中系统提示；增量轮首 token 有实测</td></tr>
+      <tr><td class="num">第 5–8 周</td><td>多槽批程序接入（B=4 起）、设备采样与语法掩码、128K 档、截断 / 分叉 / 换出；llama-bench 格式的测试脚本</td><td>Agent 体验验收线（第 4 节）；24 小时混合负载</td></tr>
+      <tr><td class="num">CES 前</td><td>第二个模型（DS4.1 或 Qwen3.5-122B）；投机解码；多模型常驻（语音 Agent）</td><td>对外演示：同一个 Agent 任务、同一个工具，和 Spark 对比</td></tr>
+    </tbody>
+  </table></div>
+  <h3>立项前要确认的问题</h3>
+  <ol>
+    <li>新框架是否就是要取代"vLLM + 插件"这一层？它和老板说的"新架构"、dopekern / 层程序是什么关系？</li>
+    <li>dort 服务协议 v3、批程序、设备采样这些引擎侧的 P0 由谁做、什么时候能给？新框架只做服务和调度的话，进度取决于它们。</li>
+    <li>"兼容 vLLM / SGLang"指接口兼容、能力对齐，还是要能作为它们的插件？</li>
+    <li>首批硬件档：8 芯粒（AC OS 在用）还是 16 芯粒？首个模型是否就是 Qwen3.6-35B？</li>
+    <li>和 vllm-dope、sglang-dope 的关系：替代、并存，还是只保留为数值参照？</li>
+  </ol>
+</section>
+
+<section class="sources">
+  <h2><span class="n">·</span>来源</h2>
+  <p>外部：
+    <a href="https://github.com/ROCm/ATOM">ROCm/ATOM</a> ·
+    <a href="https://www.amd.com/en/developer/resources/technical-articles/2026/amd-instinct-mi355x-gpu-sets-a-new-bar-for-deepseek-inference.html">AMD MI355X DeepSeek 文章</a> ·
+    <a href="https://www.lmsys.org/blog/2026-10-24-dsv41-deepinfer/">LMSYS：SGLang 对 DeepInfer</a> ·
+    <a href="https://github.com/GeeeekExplorer/nano-vllm">nano-vllm</a> ·
+    <a href="https://github.com/sgl-project/mini-sglang">mini-sglang</a> ·
+    <a href="https://arxiv.org/abs/2510.14686">xLLM 技术报告</a> ·
+    <a href="https://vllm.ai/blog/2026-03-24-mrv2">vLLM MRV2</a> ·
+    <a href="https://x.com/vllm_project/status/2059344804295942513">vLLM Rust 前端</a> ·
+    <a href="https://docs.nvidia.com/dynamo/reference/releases">NVIDIA Dynamo</a> ·
+    <a href="https://www.lmsys.org/blog/2025-05-05-large-scale-ep/">SGLang 大规模 EP</a> ·
+    <a href="https://pypi.org/project/vllm-rs/">vllm.rs</a> ·
+    <a href="https://github.com/antirez/ds4">ds4</a> ·
+    <a href="https://huggingface.co/docs/text-generation-inference/en/index">TGI 维护模式说明</a>
+  </p>
+  <p>内部：《整模型编译路线：在 AC OS 的 Agent harness 上端到端跑通》（11-19）；《CES 前 NPU 模型适配优先级分析》（11-18）；dopekern（README、docs/CONTRACT.md、tools/layerprog）；sglang-dope（README、PROGRESS.md、docs/HANDOFF.md）；vllm-dope；dopeadapter；dort（src/burst.rs、src/jit/README.md）；calvxus（DESIGN-1.1.md）；calBLAS DS4.1 TP16 提交记录；perfchart；llama-dope 与 Qwen-Image 2.1 在 npu3 上的实测。</p>
+  <p>未核实项：ATOM 首次开源的时间；SGLang v1.0 的发布（只见到第三方摘要）；批程序的并发吞吐（按程序结构推算）；dopekern 的板上性能；A100 上 vLLM 的 172 tok/s 来自 CES 文档的内部实测（FP8）。</p>
+</section>
+
+<footer>KS1 C 方向 · 2026-11-20 修订（补入整模型编译路线报告）· 外部资料截至 11-19，网页数字由调研代理整理，关键数字立项前请点开原文复核。</footer>
+</div>

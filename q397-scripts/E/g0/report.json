@@ -1,0 +1,215 @@
+{
+ "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts",
+ "seed": 0,
+ "gates": [
+  "ref",
+  "elf"
+ ],
+ "cases": [
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t16_n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 4684
+    }
+   },
+   "notes": [],
+   "seconds": 24.32,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t37_n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 41803
+    }
+   },
+   "notes": [],
+   "seconds": 170.82,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t48_n512",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 27904
+    }
+   },
+   "notes": [],
+   "seconds": 112.36,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t17_n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": false,
+     "problems": [
+      "y：ELF 层与参考执行器的终值不同（首个字节偏移 512）"
+     ],
+     "window_loads": 0,
+     "wide": 74224
+    }
+   },
+   "notes": [],
+   "seconds": 279.73,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t37_n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 41803
+    }
+   },
+   "notes": [],
+   "seconds": 157.06,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t16_n256",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 4684
+    }
+   },
+   "notes": [],
+   "seconds": 34.02,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t37_n768",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 41803
+    }
+   },
+   "notes": [],
+   "seconds": 195.25,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t48_n512",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 27904
+    }
+   },
+   "notes": [],
+   "seconds": 141.15,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t17_n2048",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": false,
+     "problems": [
+      "y：ELF 层与参考执行器的终值不同（首个字节偏移 512）"
+     ],
+     "window_loads": 0,
+     "wide": 74224
+    }
+   },
+   "notes": [],
+   "seconds": 301.04,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts-check"
+  },
+  {
+   "kernel": "linear_w8p_k4096",
+   "family": "linear",
+   "case": "t37_n768_ld864",
+   "gates": {
+    "ref": {
+     "ok": true,
+     "problems": []
+    },
+    "elf": {
+     "ok": true,
+     "problems": [],
+     "window_loads": 0,
+     "wide": 41803
+    }
+   },
+   "notes": [],
+   "seconds": 176.99,
+   "artifacts": "/Users/tremblewang/Code/work/vllm/.q397/integ/dopekern/target/dopekern/artifacts-check"
+  }
+ ],
+ "mutate": []
+}

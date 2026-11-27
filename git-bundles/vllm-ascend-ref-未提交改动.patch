@@ -1,0 +1,293 @@
+diff --git a/vllm_ascend/ascend_config.py b/vllm_ascend/ascend_config.py
+index c49b4f8ca..a30bdb82c 100644
+--- a/vllm_ascend/ascend_config.py
++++ b/vllm_ascend/ascend_config.py
+@@ -430,6 +430,9 @@ class AscendConfig:
+             "enable_kv_nz": false,
+             "enable_mc2_hierarchy_comm": false,
+             "enable_dsa_cp": false,
++            "enable_decoder_swa_bounded_replay": false,
++            "decoder_swa_replay_mode": "mask",
++            "decoder_swa_replay_keep_tokens": 0,
+             "sfa_dcp_force_tmajor_restore": false,
+             "enable_force_eplb": false,
+             "enable_pcp_o_proj_weight_sharding": true,
+@@ -579,6 +582,18 @@ class AscendConfig:
+     enable_kv_nz: bool = False
+     enable_mc2_hierarchy_comm: bool = False  # deprecated, will be replaced by mc2_comm_alg = "hierarchy"
+     enable_dsa_cp: bool = False
++    # DeepSeek-V4.1 Decoder SWA Bounded Replay. Under the CED architecture the
++    # decoder half reads its global KV from the boundary layer, so prefill only
++    # has to run those layers over a bounded tail of each prompt. "mask" keeps
++    # every query row and only narrows the sliding-window visibility: it saves
++    # no compute and exists as the bit-exact reference for "compact".
++    enable_decoder_swa_bounded_replay: bool = False
++    decoder_swa_replay_mode: Literal["mask", "compact"] = "mask"
++    # Retained tail length. 0 derives the floor:
++    #   sliding_window + max(1 + num_speculative_tokens, 1)
++    # The margin exists because a rejected speculative token rolls the sequence
++    # back, and every rolled-back position still needs a full window of keys.
++    decoder_swa_replay_keep_tokens: int = 0
+     sfa_dcp_force_tmajor_restore: bool = False
+     enable_force_eplb: bool = False
+     enable_pcp_o_proj_weight_sharding: bool = True
+@@ -676,6 +691,78 @@ class AscendConfig:
+             self.enable_fused_mc2 = 1
+         return self
+ 
++    def _derive_decoder_swa_bounded_replay(self, vc: VllmConfig) -> None:
++        """Gate and size DeepSeek-V4.1 Decoder SWA Bounded Replay.
++
++        Silently downgrades on models that do not have the CED topology, in
++        the same style as the enable_dsa_cp indexer probe. Everything the user
++        asked for explicitly and cannot have raises instead.
++        """
++        if not self.enable_decoder_swa_bounded_replay:
++            return
++
++        hf_text_config = getattr(getattr(vc, "model_config", None), "hf_text_config", None)
++        window = int(getattr(hf_text_config, "sliding_window", 0) or 0)
++        has_ced_topology = (
++            hf_text_config is not None
++            and getattr(hf_text_config, "candidate_source_layer_id", None) is not None
++            and getattr(hf_text_config, "kv_source_layer_ids", None)
++            and window > 0
++        )
++        if not has_ced_topology:
++            logger.warning(
++                "Disabling decoder SWA bounded replay: the model does not expose a "
++                "DeepSeek-V4.1 CED topology (kv_source_layer_ids / candidate_source_layer_id / "
++                "sliding_window)."
++            )
++            self.enable_decoder_swa_bounded_replay = False
++            return
++
++        if self.decoder_swa_replay_mode == "compact":
++            raise NotImplementedError(
++                "decoder_swa_replay_mode='compact' is not implemented yet. Use 'mask', which "
++                "narrows decoder sliding-window visibility without dropping query rows."
++            )
++
++        # A rejected speculative token rolls the sequence back; every rolled-back
++        # position still needs a full window, so the replayed tail must cover
++        # window + backtracking. Mirrors DeepInfer's
++        # TORCH_CHECK_GE(keep_tokens, window_size + max_backtracking_tokens).
++        num_spec = int(getattr(getattr(vc, "speculative_config", None), "num_speculative_tokens", 0) or 0)
++        keep_floor = window + max(num_spec + 1, 1)
++        if self.decoder_swa_replay_keep_tokens == 0:
++            self.decoder_swa_replay_keep_tokens = keep_floor
++        elif self.decoder_swa_replay_keep_tokens < keep_floor:
++            raise ValueError(
++                f"decoder_swa_replay_keep_tokens={self.decoder_swa_replay_keep_tokens} is below the "
++                f"floor {keep_floor} (sliding_window {window} + backtracking {max(num_spec + 1, 1)}). "
++                "A shorter tail silently truncates the window after a speculative rollback."
++            )
++
++        cache_config = getattr(vc, "cache_config", None)
++        if cache_config is not None and getattr(cache_config, "enable_prefix_caching", False):
++            raise ValueError(
++                "decoder SWA bounded replay cannot be combined with prefix caching yet: a prefix "
++                "hit leaves the decoder sliding-window KV unwritten below the replay tail. "
++                "Pass --no-enable-prefix-caching."
++            )
++        if int(getattr(hf_text_config, "vision_n_layers", 0) or 0) > 0:
++            raise ValueError(
++                "decoder SWA bounded replay does not support the vision path yet: image spans "
++                "widen the sliding window in-kernel, so the replay tail is not bounded by "
++                "sliding_window alone."
++            )
++        if get_current_hardware_profile().supports(HardwareCapability.DSV41_PACKED_CACHE):
++            # The packed-cache path calls mixed_quant_attention.qsmla, whose
++            # signature has no floor parameter, so the replay window would be
++            # silently ignored -- the config would claim bounded replay while
++            # the kernel kept attending the full sliding window. Refuse rather
++            # than run something that looks enabled and is not.
++            raise NotImplementedError(
++                "decoder SWA bounded replay requires the non-packed V4.1 attention path: "
++                "the packed-cache operator does not accept a sliding-window floor."
++            )
++
+     # ---- derivations + cross-config downgrades/mutex ----
+     # Business validation: invoked explicitly by init_ascend_config (NOT a
+     # pydantic after-validator). Preserves the original __init__ ordering —
+@@ -712,6 +799,7 @@ class AscendConfig:
+                 "Remove enable_dsa_cp from additional_config and use "
+                 "prefill context parallelism (PCP) instead."
+             )
++        self._derive_decoder_swa_bounded_replay(vc)
+         self._check_mooncake_c8_kv_cache_quant(vc)
+ 
+         # profiling_chunk vs min_chunk clamp
+diff --git a/vllm_ascend/attention/dsa_v41.py b/vllm_ascend/attention/dsa_v41.py
+index 8cd11c8c1..fc183a9d5 100644
+--- a/vllm_ascend/attention/dsa_v41.py
++++ b/vllm_ascend/attention/dsa_v41.py
+@@ -136,6 +136,11 @@ class AscendDSAV41Metadata(AttentionMetadata):
+     ori_mask_mode: int = 4
+     ori_win_left: int = 0
+     ori_win_right: int = 0
++    # Decoder SWA Bounded Replay: INT32 [num_reqs] device tensor holding the
++    # per-request absolute lower bound on the sliding window. Consumed only by
++    # layers whose role.is_swa_replay_consumer is True; None disables it and
++    # the operator then behaves exactly as before.
++    swa_replay_start: torch.Tensor | None = None
+     smla_metadata: torch.Tensor | None = None
+     qli_metadata: torch.Tensor | None = None
+     cmp_residual: torch.Tensor | None = None
+@@ -669,6 +674,9 @@ class AscendDSAV41Impl:
+             cmp_residual_kv=cmp_residual,
+             sinks=attn.attn_sink,
+             metadata=op_metadata,
++            # Only the CED decoder half replays a bounded tail. Encoder layers
++            # pass None and keep the unmodified scalar band.
++            ori_win_floor=(metadata.swa.swa_replay_start if self.role.is_swa_replay_consumer else None),
+             softmax_scale=attn.softmax_scale,
+             cmp_ratio=ratio,
+             ori_mask_mode=metadata.swa.ori_mask_mode,
+@@ -913,6 +921,15 @@ class AscendDSAV41MetadataBuilder(AttentionMetadataBuilder[AscendDSAV41Metadata]
+         positions = common.positions
+         if positions is not None:
+             positions = positions[:num_input_tokens].long()
++        # The floor arrives as a CPU int32 tensor built from num_prompt_tokens;
++        # the operator needs it on device. Prefill runs eager on A3, so a small
++        # per-step [num_reqs] copy is acceptable here. Revisit if this ever has
++        # to live inside a captured graph, where the address must be stable.
++        swa_replay_start = getattr(common, "swa_replay_start", None)
++        if swa_replay_start is not None:
++            swa_replay_start = swa_replay_start[:num_reqs].to(
++                self._seq_lens.device, dtype=torch.int32, non_blocking=True
++            )
+         return dict(
+             query_start_loc=common.query_start_loc[: num_reqs + 1],
+             query_start_loc_cpu=getattr(common, "query_start_loc_cpu", None),
+@@ -924,6 +941,7 @@ class AscendDSAV41MetadataBuilder(AttentionMetadataBuilder[AscendDSAV41Metadata]
+             num_decode_tokens=num_decode_tokens,
+             num_prefills=num_prefills,
+             num_prefill_tokens=num_prefill_tokens,
++            swa_replay_start=swa_replay_start,
+         )
+ 
+     def build(
+diff --git a/vllm_ascend/attention/utils.py b/vllm_ascend/attention/utils.py
+index f238eb988..35f261501 100644
+--- a/vllm_ascend/attention/utils.py
++++ b/vllm_ascend/attention/utils.py
+@@ -306,6 +306,12 @@ class AscendCommonAttentionMetadata(CommonAttentionMetadata):
+     copy_sfa_draft_index: int | None = None
+     copy_sfa_restore_tails: bool = False
+     offload_dummy: bool = False
++    # DeepSeek-V4.1 Decoder SWA Bounded Replay: per-request absolute lower
++    # bound on the decoder half's sliding window, i.e.
++    # max(0, num_prompt_tokens - keep_tokens). INT32 [num_reqs], device-side.
++    # Anchored on the FULL prompt length, so it is chunk-independent and
++    # needs no "is this the last chunk" flag. None when the feature is off.
++    swa_replay_start: torch.Tensor | None = None
+ 
+     # vLLM main (#55353) removed the deprecated
+     # CommonAttentionMetadata._seq_lens_cpu / _num_computed_tokens_cpu
+@@ -372,6 +378,7 @@ class AscendCommonAttentionMetadata(CommonAttentionMetadata):
+             group_key_cache_idx=self.group_key_cache_idx,
+             req_topk_buffer_slots=_slice_reqs(self.req_topk_buffer_slots),
+             req_topk_buffer_active=_slice_reqs(self.req_topk_buffer_active),
++            swa_replay_start=_slice_reqs(self.swa_replay_start),
+             copy_sfa_draft_index=self.copy_sfa_draft_index,
+             offload_dummy=self.offload_dummy,
+             req_ids_tensor=_slice_reqs(self.req_ids_tensor),
+diff --git a/vllm_ascend/models/deepseek_v41/model.py b/vllm_ascend/models/deepseek_v41/model.py
+index 689ab3c59..6f046fa09 100644
+--- a/vllm_ascend/models/deepseek_v41/model.py
++++ b/vllm_ascend/models/deepseek_v41/model.py
+@@ -459,6 +459,10 @@ class DeepseekV41LayerRole:
+     is_candidate_source: bool
+     uses_candidate_filter: bool
+     engram_slot: int | None
++    # Layers at or above the CED boundary take their global KV from the
++    # boundary layer instead of projecting their own, so prefill only has to
++    # run them over a bounded replay window. See DeepseekV41Topology.
++    is_swa_replay_consumer: bool = False
+ 
+     @property
+     def has_long_context(self) -> bool:
+@@ -476,6 +480,10 @@ class DeepseekV41Topology:
+     candidate_topk_blocks: int
+     candidate_block_size: int
+     index_topk: int
++    # First layer of the CED decoder half. Its own compressed KV feeds every
++    # later layer, so prefill must compute layers [0, boundary] for every
++    # prompt token but may restrict (boundary, num_layers) to a replay tail.
++    boundary_layer_idx: int = -1
+ 
+     def layer(self, layer_idx: int) -> DeepseekV41LayerRole:
+         return self.layers[layer_idx]
+@@ -527,6 +535,19 @@ def build_layer_plan(config: Any) -> DeepseekV41Topology:
+ 
+     ratios = ratios[:num_layers]
+ 
++    # CED boundary: the last KV source owns the global KV that every later
++    # layer reads, so no layer above it projects its own. Two independent
++    # derivations must agree -- the last kv source, and the first ratio-1
++    # layer (DeepInfer's n_prefill_layer). Disagreement means the checkpoint
++    # topology is not the CED shape this plan assumes, so refuse to guess.
++    boundary_layer_idx = max(kv_sources) if kv_sources else -1
++    first_unit_ratio = next((idx for idx, ratio in enumerate(ratios) if ratio == 1), None)
++    if boundary_layer_idx >= 0 and first_unit_ratio is not None and first_unit_ratio != boundary_layer_idx:
++        raise ValueError(
++            "DeepSeek-V4.1 CED boundary is ambiguous: last kv_source_layer_id is "
++            f"{boundary_layer_idx} but the first compress_ratio==1 layer is {first_unit_ratio}."
++        )
++
+     engram_slots = {layer_idx: slot for slot, layer_idx in enumerate(engram_layers)}
+     roles: list[DeepseekV41LayerRole] = []
+     for layer_idx, ratio in enumerate(ratios):
+@@ -547,6 +568,7 @@ def build_layer_plan(config: Any) -> DeepseekV41Topology:
+                 # TopK was computed inside layer 20's candidate blocks.
+                 uses_candidate_filter=index_source is not None and index_source > candidate_source,
+                 engram_slot=engram_slots.get(layer_idx),
++                is_swa_replay_consumer=boundary_layer_idx >= 0 and layer_idx >= boundary_layer_idx,
+             )
+         )
+ 
+@@ -558,6 +580,7 @@ def build_layer_plan(config: Any) -> DeepseekV41Topology:
+         candidate_topk_blocks=candidate_topk_blocks,
+         candidate_block_size=candidate_block_size,
+         index_topk=index_topk,
++        boundary_layer_idx=boundary_layer_idx,
+     )
+ 
+ 
+diff --git a/vllm_ascend/worker/model_runner_v1.py b/vllm_ascend/worker/model_runner_v1.py
+index d51aff741..8e747c4e7 100644
+--- a/vllm_ascend/worker/model_runner_v1.py
++++ b/vllm_ascend/worker/model_runner_v1.py
+@@ -3598,6 +3598,7 @@ class NPUModelRunner(GPUModelRunner):
+                 torch.from_numpy(dcp_dummy_metadata.num_computed_tokens_cpu)
+             )
+             is_prefilling = torch.zeros_like(num_computed_tokens_cpu, dtype=torch.bool)
++            swa_replay_start_cpu = None
+         else:
+             num_computed_tokens_cpu = self.input_batch.num_computed_tokens_cpu_tensor[
+                 :num_reqs_padded
+@@ -3607,6 +3608,15 @@ class NPUModelRunner(GPUModelRunner):
+             ]
+             is_prefilling = num_computed_tokens_cpu < num_prompt_tokens_cpu
+             is_prefilling[num_reqs:] = False
++            # Decoder SWA Bounded Replay floor. Anchored on the FULL prompt
++            # length, which is chunk-independent, so no "last chunk" flag is
++            # needed: a chunk that ends below the floor simply has every row
++            # clamped by the kernel's Min(floor, mask_right).
++            swa_replay_start_cpu = None
++            if self.ascend_config.enable_decoder_swa_bounded_replay:
++                keep = self.ascend_config.decoder_swa_replay_keep_tokens
++                swa_replay_start_cpu = (num_prompt_tokens_cpu - keep).clamp_min(0).to(torch.int32)
++                swa_replay_start_cpu[num_reqs:] = 0
+         seq_lens_cpu = self.optimistic_seq_lens_cpu[:num_reqs_padded]
+         if self.use_async_spec_decode:
+             # GPU tensors are authoritative in async mode.
+@@ -3675,6 +3685,7 @@ class NPUModelRunner(GPUModelRunner):
+             slot_mapping=slot_mapping_gid_0,
+             causal=True,
+             is_prefilling=is_prefilling,
++            swa_replay_start=swa_replay_start_cpu,
+             num_input_tokens=num_tokens_padded,
+             actual_seq_lengths_q=self.actual_seq_lengths_q,
+             positions=self.positions,

@@ -1,0 +1,270 @@
+<!-- ===== 编辑面板（editable-diagram skill）开始：原样粘到页面末尾；页面自己的配置写在下面的 #ed-config 里 ===== -->
+<style id="ed-style">
+#ed-toggle {
+  position: fixed; z-index: 50;
+  right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  font: 600 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 10px 14px; border-radius: 999px; cursor: pointer;
+  background: var(--ink, #17202b); color: var(--surface, #fff); border: 0; box-shadow: 0 4px 16px rgba(0,0,0,.18);
+}
+#ed-toggle:focus-visible, #ed-panel :focus-visible { outline: 2px solid var(--accent, var(--decode, #4338ca)); outline-offset: 2px; }
+#ed-panel {
+  position: fixed; z-index: 50;
+  right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  width: min(320px, calc(100vw - 32px)); max-height: 72vh; overflow: auto;
+  background: var(--surface, #fff); color: var(--ink, #17202b); border: 1px solid var(--line, #c5ced9); border-radius: 10px;
+  padding: 14px; box-shadow: 0 10px 32px rgba(0,0,0,.2);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: grid; gap: 12px;
+}
+#ed-panel h4 { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #5a6574); font-weight: 600; }
+#ed-panel .ed-group { display: grid; gap: 8px; }
+#ed-panel label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+#ed-panel select, #ed-panel input[type="range"] { width: 160px; }
+#ed-panel select { font: inherit; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--line, #c5ced9); background: var(--surface, #fff); color: inherit; }
+#ed-panel input[type="color"] { width: 40px; height: 26px; padding: 0; border: 1px solid var(--line, #c5ced9); border-radius: 6px; background: none; }
+#ed-panel .ed-val { font-variant-numeric: tabular-nums; color: var(--muted, #5a6574); font-size: 12px; margin-left: 6px; }
+#ed-panel .ed-row { display: flex; flex-wrap: wrap; gap: 8px; }
+#ed-panel button.ed-btn { font: 600 12px/1 system-ui, sans-serif; padding: 8px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line, #c5ced9); background: var(--surface, #fff); color: inherit; }
+#ed-panel button.ed-primary { background: var(--ink, #17202b); color: var(--surface, #fff); border-color: transparent; }
+#ed-panel .ed-hint { color: var(--muted, #5a6574); font-size: 12px; margin: 0; }
+body.ed-on [contenteditable="true"]:hover, body.ed-on svg text:hover { outline: 1px dashed var(--muted, #5a6574); outline-offset: 2px; cursor: text; }
+.ed-input { position: fixed; z-index: 60; font: 14px system-ui, sans-serif; padding: 3px 6px; border: 2px solid var(--ink, #17202b);
+  border-radius: 4px; background: var(--surface, #fff); color: var(--ink, #17202b); min-width: 140px; }
+#ed-panel .ed-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#ed-panel .ed-tools button { min-width: 34px; }
+#ed-panel .ed-sel { color: var(--muted, #5a6574); font-size: 12px; margin: 0; overflow-wrap: anywhere; }
+#ed-toggle[hidden], #ed-panel[hidden], .ed-toast[hidden] { display: none !important; }
+#ed-hotspot { position: fixed; z-index: 49; width: 40px; height: 40px; pointer-events: none;
+  right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); }
+body.ed-hidden #ed-hotspot { pointer-events: auto; }
+.ed-toast { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--ink, #17202b); color: var(--surface, #fff); padding: 8px 14px; border-radius: 8px;
+  font: 13px/1.4 system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: calc(100vw - 32px); }
+@media print { #ed-toggle, #ed-panel, #ed-hotspot, .ed-toast { display: none !important; } }
+</style>
+
+<button id="ed-toggle" type="button" aria-expanded="false" aria-controls="ed-panel">编辑</button>
+<aside id="ed-panel" aria-label="编辑面板" hidden></aside>
+<div id="ed-hotspot" title="双击恢复编辑按钮"></div>
+
+<script id="ed-script">
+(function () {
+  // 页面配置（#ed-config）没写的项用这里的缺省
+  var DEFAULTS = {
+    fontVars: [["--font-body", "正文字体"], ["--font-display", "标题字体"]],
+    scaleVars: [["--page-scale", "网页文字大小", 0.8, 1.4]],
+    colorVars: [],
+    textSelector: "h1, h2, h3, p, li, figcaption, td, th",
+    fonts: [
+      ["IBM Plex Sans", "google"], ["Inter", "google"], ["Roboto", "google"], ["Source Sans 3", "google"],
+      ["Lato", "google"], ["Space Grotesk", "google"], ["Noto Sans SC", "google"], ["Noto Serif SC", "google"],
+      ["Merriweather", "google"], ["JetBrains Mono", "google"],
+      ["系统默认", "system-ui, -apple-system, 'Segoe UI', 'PingFang SC', sans-serif"]
+    ]
+  };
+  var cfg = {};
+  try { cfg = JSON.parse((document.getElementById("ed-config") || {}).textContent || "{}"); } catch (e) { cfg = {}; }
+  for (var k in DEFAULTS) if (!(k in cfg)) cfg[k] = DEFAULTS[k];
+
+  var root = document.documentElement, panel = document.getElementById("ed-panel"), toggle = document.getElementById("ed-toggle");
+  var cs = getComputedStyle(root);
+  function cur(v) { return (root.style.getPropertyValue(v) || cs.getPropertyValue(v)).trim(); }
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    for (var a in (attrs || {})) { if (a === "text") n.textContent = attrs[a]; else n.setAttribute(a, attrs[a]); }
+    (kids || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+  function loadGoogle(name) {
+    var id = "ed-font-" + name.replace(/\s+/g, "-");
+    if (document.getElementById(id)) return;
+    var l = el("link", { id: id, rel: "stylesheet",
+      href: "https://fonts.googleapis.com/css2?family=" + name.replace(/ /g, "+") + ":wght@400;500;600;700&display=swap" });
+    document.head.appendChild(l);
+  }
+  function fontStack(name, kind) { return kind === "google" ? '"' + name + '", system-ui, -apple-system, "PingFang SC", sans-serif' : kind; }
+  function firstFamily(stack) { return (stack.split(",")[0] || "").replace(/["']/g, "").trim(); }
+
+  // —— 字体 ——
+  var gFont = el("div", { "class": "ed-group" }, [el("h4", { text: "字体" })]);
+  cfg.fontVars.forEach(function (fv, i) {
+    var id = "ed-fontsel-" + i, sel = el("select", { id: id });
+    var now = firstFamily(cur(fv[0]));
+    var known = cfg.fonts.some(function (f) { return f[0] === now; });
+    if (!known && now) sel.appendChild(el("option", { value: "__keep", text: now + "（当前）" }));
+    cfg.fonts.forEach(function (f, j) { var o = el("option", { value: String(j), text: f[0] }); if (f[0] === now) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener("change", function () {
+      if (sel.value === "__keep") return;
+      var f = cfg.fonts[+sel.value];
+      if (f[1] === "google") loadGoogle(f[0]);
+      root.style.setProperty(fv[0], fontStack(f[0], f[1]));
+    });
+    gFont.appendChild(el("label", { "for": id }, [el("span", { text: fv[1] }), sel]));
+  });
+
+  // —— 字号 ——
+  var gSize = el("div", { "class": "ed-group" }, [el("h4", { text: "字号" })]);
+  cfg.scaleVars.forEach(function (sv, i) {
+    var id = "ed-scale-" + i, v = parseFloat(cur(sv[0])) || 1;
+    var r = el("input", { id: id, type: "range", min: String(sv[2] || 0.7), max: String(sv[3] || 1.6), step: "0.05", value: String(v) });
+    var out = el("span", { "class": "ed-val", text: Math.round(v * 100) + "%" });
+    r.addEventListener("input", function () { root.style.setProperty(sv[0], r.value); out.textContent = Math.round(r.value * 100) + "%"; });
+    gSize.appendChild(el("label", { "for": id }, [el("span", { text: sv[1] }, [out]), r]));
+  });
+
+  // —— 颜色 ——
+  var gColor = el("div", { "class": "ed-group" }, [el("h4", { text: "颜色（亮色、暗色主题同时生效）" })]);
+  function toHex(c) {
+    if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+    if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map(function (x) { return x + x; }).join("");
+    var m = c.match(/\d+/g); if (!m) return "#000000";
+    return "#" + m.slice(0, 3).map(function (x) { return (+x).toString(16).padStart(2, "0"); }).join("");
+  }
+  cfg.colorVars.forEach(function (cv, i) {
+    var id = "ed-color-" + i, inp = el("input", { id: id, type: "color", value: toHex(cur(cv[0])) });
+    inp.addEventListener("input", function () { root.style.setProperty(cv[0], inp.value); });
+    gColor.appendChild(el("label", { "for": id }, [el("span", { text: cv[1] }), inp]));
+  });
+
+  // —— 改文字 ——
+  var gText = el("div", { "class": "ed-group" }, [el("h4", { text: "文字" })]);
+  var chk = el("input", { id: "ed-textmode", type: "checkbox" });
+  gText.appendChild(el("label", { "for": "ed-textmode" }, [el("span", { text: "点击文字直接修改" }), chk]));
+  gText.appendChild(el("p", { "class": "ed-hint", text: "打开后，页面和图里的文字都能点了改；图里的文字改完按回车确认、Esc 取消（整段替换会去掉这段里的局部样式）。" }));
+  function setTextMode(on) {
+    document.body.classList.toggle("ed-on", on);
+    document.querySelectorAll(cfg.textSelector).forEach(function (n) {
+      if (n.closest("#ed-panel")) return;
+      if (on) n.setAttribute("contenteditable", "true"); else n.removeAttribute("contenteditable");
+    });
+  }
+  chk.addEventListener("change", function () { setTextMode(chk.checked); });
+  document.addEventListener("click", function (e) {
+    if (!chk.checked) return;
+    var t = e.target.closest && e.target.closest("svg text");
+    if (!t) return;
+    var sel0 = window.getSelection();
+    if (sel0 && !sel0.isCollapsed) return; // 在拖选局部文字，不弹整段输入框
+    e.preventDefault();
+    var r = t.getBoundingClientRect(), inp = el("input", { "class": "ed-input", type: "text", "aria-label": "修改图中文字" });
+    inp.value = t.textContent;
+    inp.style.left = Math.max(8, r.left - 6) + "px"; inp.style.top = Math.max(8, r.top - 6) + "px";
+    inp.style.width = Math.max(140, r.width + 40) + "px";
+    document.body.appendChild(inp); inp.focus(); inp.select();
+    var done = false;
+    function finish(save) { if (done) return; done = true; if (save) t.textContent = inp.value; inp.remove(); }
+    inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") finish(true); if (ev.key === "Escape") finish(false); });
+    inp.addEventListener("blur", function () { finish(true); });
+  }, true);
+
+  // —— 提示条 ——
+  function flash(msg) {
+    var t = el("div", { "class": "ed-toast", role: "status", text: msg });
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
+  }
+
+  // —— 局部文字：拖选一段，只改这一段 ——
+  var SVGNS = "http://www.w3.org/2000/svg", lastRange = null;
+  var gPart = el("div", { "class": "ed-group" }, [el("h4", { text: "局部文字" })]);
+  var selInfo = el("p", { "class": "ed-sel", text: "先在页面或图里拖选一段文字，再点下面的按钮。" });
+  gPart.appendChild(selInfo);
+  document.addEventListener("selectionchange", function () {
+    var s = window.getSelection();
+    if (!s || s.rangeCount === 0 || s.isCollapsed) return;
+    var r = s.getRangeAt(0), n = r.commonAncestorContainer, h = n.nodeType === 1 ? n : n.parentNode;
+    if (!h || !h.closest || h.closest("#ed-panel") || h.closest(".ed-input")) return;
+    lastRange = r.cloneRange();
+    var txt = s.toString().replace(/\s+/g, " ");
+    selInfo.textContent = "已选：「" + txt.slice(0, 30) + (txt.length > 30 ? "…" : "") + "」";
+  });
+  function wrapSel(apply) {
+    if (!lastRange || lastRange.collapsed) { flash("先拖选一段文字"); return; }
+    var r = lastRange, n = r.commonAncestorContainer, host = n.nodeType === 1 ? n : n.parentNode;
+    var inSvg = !!(host.closest && host.closest("svg"));
+    if (inSvg && !(host.closest("text"))) { flash("图里的局部样式一次只能在同一段文字里选"); return; }
+    var w = inSvg ? document.createElementNS(SVGNS, "tspan") : document.createElement("span");
+    w.setAttribute("data-ed-span", "");
+    apply(w.style, inSvg);
+    try { r.surroundContents(w); } catch (err) { w.appendChild(r.extractContents()); r.insertNode(w); }
+    var s = window.getSelection(), nr = document.createRange();
+    nr.selectNodeContents(w); s.removeAllRanges(); s.addRange(nr); lastRange = nr.cloneRange();
+  }
+  function tool(label, title, fn) {
+    var b = el("button", { type: "button", "class": "ed-btn", title: title, text: label });
+    b.addEventListener("mousedown", function (e) { e.preventDefault(); }); // 点按钮不丢选区
+    b.addEventListener("click", fn);
+    return b;
+  }
+  var tools = el("div", { "class": "ed-tools" }, [
+    tool("B", "加粗", function () { wrapSel(function (st) { st.fontWeight = "700"; }); }),
+    tool("I", "斜体", function () { wrapSel(function (st) { st.fontStyle = "italic"; }); }),
+    tool("U", "下划线", function () { wrapSel(function (st) { st.textDecoration = "underline"; }); }),
+    tool("A−", "缩小 15%", function () { wrapSel(function (st) { st.fontSize = "85%"; }); }),
+    tool("A+", "放大 20%", function () { wrapSel(function (st) { st.fontSize = "120%"; }); })
+  ]);
+  gPart.appendChild(tools);
+  var pc = el("input", { id: "ed-part-color", type: "color", value: "#c2410c" });
+  pc.addEventListener("change", function () { var c = pc.value; wrapSel(function (st, svg) { if (svg) st.fill = c; else st.color = c; }); });
+  gPart.appendChild(el("label", { "for": "ed-part-color" }, [el("span", { text: "颜色" }), pc]));
+  var pf = el("select", { id: "ed-part-font" });
+  pf.appendChild(el("option", { value: "", text: "选择字体…" }));
+  cfg.fonts.forEach(function (f, j) { pf.appendChild(el("option", { value: String(j), text: f[0] })); });
+  pf.addEventListener("change", function () {
+    if (pf.value === "") return;
+    var f = cfg.fonts[+pf.value]; if (f[1] === "google") loadGoogle(f[0]);
+    wrapSel(function (st) { st.fontFamily = fontStack(f[0], f[1]); });
+    pf.value = "";
+  });
+  gPart.appendChild(el("label", { "for": "ed-part-font" }, [el("span", { text: "字体" }), pf]));
+  gPart.appendChild(el("div", { "class": "ed-tools" }, [tool("清除选中部分的格式", "去掉这段里用面板加的局部样式", function () {
+    if (!lastRange) { flash("先拖选一段文字"); return; }
+    var hit = Array.prototype.filter.call(document.querySelectorAll("[data-ed-span]"), function (x) { return lastRange.intersectsNode(x); });
+    hit.forEach(function (x) { var p = x.parentNode; while (x.firstChild) p.insertBefore(x.firstChild, x); x.remove(); p.normalize(); });
+    flash(hit.length ? "已清除 " + hit.length + " 处局部格式" : "选中部分没有局部格式");
+  })]));
+
+  // —— 隐藏编辑按钮（截图、演示用） ——
+  var hot = document.getElementById("ed-hotspot");
+  function setHidden(h) {
+    toggle.hidden = h; document.body.classList.toggle("ed-hidden", h);
+    if (h) { panel.hidden = true; toggle.setAttribute("aria-expanded", "false"); flash("编辑按钮已隐藏：按 Ctrl+Shift+E（Mac 上 ⌘+Shift+E）或双击右下角恢复"); }
+  }
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "E" || e.key === "e")) {
+      e.preventDefault(); setHidden(!toggle.hidden);
+      if (!toggle.hidden) { panel.hidden = false; toggle.setAttribute("aria-expanded", "true"); }
+    }
+  });
+  if (hot) hot.addEventListener("dblclick", function () { setHidden(false); panel.hidden = false; toggle.setAttribute("aria-expanded", "true"); });
+  var gShow = el("div", { "class": "ed-group" }, [el("h4", { text: "显示" }),
+    el("div", { "class": "ed-tools" }, [tool("隐藏编辑按钮", "截图、演示时用；Ctrl/⌘+Shift+E 或双击右下角恢复", function () { setHidden(true); })])]);
+
+  // —— 保存 / 还原 ——
+  var gSave = el("div", { "class": "ed-group" }, [el("h4", { text: "保存" })]);
+  var bDl = el("button", { type: "button", "class": "ed-btn ed-primary", text: "下载修改后的 HTML" });
+  var bReset = el("button", { type: "button", "class": "ed-btn", text: "撤销全部样式修改" });
+  bDl.addEventListener("click", function () {
+    var wasOn = chk.checked; setTextMode(false);
+    panel.hidden = true; toggle.setAttribute("aria-expanded", "false");
+    var clone = root.cloneNode(true);
+    clone.querySelectorAll(".ed-input, .ed-toast").forEach(function (n) { n.remove(); });
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var a = el("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: (document.title || "diagram") + ".html" });
+    document.body.appendChild(a); a.click(); a.remove();
+    if (wasOn) { setTextMode(true); }
+    panel.hidden = false; toggle.setAttribute("aria-expanded", "true");
+  });
+  bReset.addEventListener("click", function () {
+    cfg.fontVars.concat(cfg.scaleVars, cfg.colorVars).forEach(function (v) { root.style.removeProperty(v[0]); });
+    location.reload();
+  });
+  gSave.appendChild(el("div", { "class": "ed-row" }, [bDl, bReset]));
+  gSave.appendChild(el("p", { "class": "ed-hint", text: "改动只在当前页面里，点「下载」才会保存成新文件（用新文件替换原文件即可）。文字修改需要刷新前先下载。" }));
+
+  [gFont, gSize, gColor, gText, gPart, gShow, gSave].forEach(function (g) { if (g.childNodes.length > 1) panel.appendChild(g); });
+  toggle.addEventListener("click", function () {
+    panel.hidden = !panel.hidden; toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+})();
+</script>
+<!-- ===== 编辑面板结束 ===== -->

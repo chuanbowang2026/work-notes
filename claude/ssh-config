@@ -1,0 +1,15 @@
+Host gitea.dopamine
+    Port 2333
+    User git
+
+# npu4 —— 2026-11-10 掉驱动（测试内核，calculet_pci.ko 没编），暂不可用
+Host ks1-vm npu4
+    HostName 192.168.10.187
+    User wangchuanbo
+
+# npu3 —— 当前在用的开发机（2 芯粒，DeviceRT drt 0x3010101）
+# 工作目录 ~/workspace/llama-npu；板子在郭伟杰名下跑性能验证，用前知会
+Host npu3
+    HostName 192.168.10.109
+    User tremble
+    ForwardAgent yes

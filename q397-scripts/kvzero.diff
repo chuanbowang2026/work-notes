@@ -1,0 +1,23 @@
+diff --git a/vllm_dope/runner/model_runner.py b/vllm_dope/runner/model_runner.py
+index 1702e14..1023b1f 100644
+--- a/vllm_dope/runner/model_runner.py
++++ b/vllm_dope/runner/model_runner.py
+@@ -1306,6 +1306,18 @@ class DopeModelRunner(GPUModelRunner):
+         address_tables.put_slot_mapping(np.full(shape, PAD_SLOT_ID, dtype=np.int64), self.block_tables.slot_mappings)
+         return result
+ 
++    def _init_kv_zero_meta(self) -> None:
++        # 上游的清零器把各段 KV 的绝对地址当整数传给 Triton 件（`tt.int_to_ptr`），设备编译链不收；换成按张量切片清的（`runner/kv_zero.py`）
++        from vllm_dope.runner.kv_zero import DopeKVBlockZeroer
++
++        self.kv_block_zeroer = DopeKVBlockZeroer(  # type: ignore[assignment]
++            self.device,
++            attn_groups_iter=(g for groups in self.attn_groups for g in groups),
++            kernel_block_sizes=self.kernel_block_sizes,
++            static_forward_context=self.compilation_config.static_forward_context,
++            num_blocks=self.kv_cache_config.num_blocks,
++        )
++
+     def initialize_kv_cache(
+         self,
+         kv_cache_config: KVCacheConfig,

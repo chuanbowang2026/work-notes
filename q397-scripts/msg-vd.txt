@@ -1,0 +1,20 @@
+feat(tp_moe): 切开的专家先走 dopekern 原生分段件，发不出照旧走 FlagGems 并记数
+
+板内张量并行切 moe 时，397B 每颗芯粒的专家（中间维 64、隐藏宽 256，切开的表）前向只走 FlagGems 的 moe_segments 一族 Triton 件。
+dopekern 412d3b0 有了这一形状的分段件、torch-dope 有了分段接口（native_moe.tp_plan 一族），这里接上：
+
+- forward 对 BF16 先试 _forward_native：开组之前 tp_plan 定走不走（件在不在、形状、版式），走就整层原生，不走记原因
+  （native_stats：no_entry、plan、tables、fp8）照旧走 FlagGems；成对发射与两处交换（XE1、XE2）不变；
+- 解码（1、2、4、8 个 token）：gate_up 按专家去重，写按槽排的 [R, M, I/N]（XE1 交换的就是它，比按路由多 M 倍），
+  每颗另声明自己写的槽表；down 读交换后的 [R·M, I]，暂存 ysc 每颗各一份；
+- 预填（别的 token 数，不录图）：主机排序的四张表（含补到 [T', 16] 的路由权重）显式广播，gate_up、down、加权求和三次成组发射；
+- FP8 的切开的专家还没有原生件，照旧 FlagGems（记 fp8）；NATIVE 关掉一律走 FlagGems。
+
+测试：test_tp_moe 加原生那条的编排（桩）与落回记数；test_tp_moe_chain 加 native 一列：N=16 真维度（397B 每颗的份、512 选 10 缩成
+32 选 10）对 KS1 的逐条路由直算逐位相同、对单芯粒的 FlagGems 件只差个别元素的舍入（按 2⁻⁷ · 最大值判；假后端上 Triton 件按 IEEE 舍入的通用参考闭包执行，
+原生件按 KS1 舍入的参照闭包执行；板上两边逐位相同），N=4 缩小形状没有件、落回 FlagGems 记 plan。
+
+怎么验的：ks1-vm venv（dopekern 0.1.0+g412d3b0、torch-dope native_moe 换成 74a3455 那份），tests/test_tp_moe.py、test_dummy_weights.py 16 例过，
+tests/test_tp_moe_chain.py 的 native 四例过。
+
+Feature: MoE 原生件（板内张量并行）

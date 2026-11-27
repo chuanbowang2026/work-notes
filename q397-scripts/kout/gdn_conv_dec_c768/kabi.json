@@ -1,0 +1,1 @@
+{"version":1,"kernel":"gdn_conv_dec_c768","kernel_id":"0x3fd32e2d","words":["ptr","ptr","ptr","ptr","ptr","u32","u32_high","u32","u32_high","u32","u32_high","u32","u32_high"],"launch":[],"aligned_args":[6,8],"f32_args":[],"preconditions":[]}

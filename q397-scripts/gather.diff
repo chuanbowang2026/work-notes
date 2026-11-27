@@ -1,0 +1,52 @@
+diff --git a/vllm_dope/layers/block_table_gather.py b/vllm_dope/layers/block_table_gather.py
+index 00b57c1..87b36d2 100644
+--- a/vllm_dope/layers/block_table_gather.py
++++ b/vllm_dope/layers/block_table_gather.py
+@@ -138,7 +138,7 @@ def _kernel() -> Any:
+     import triton  # type: ignore[import-untyped]
+     import triton.language as tl  # type: ignore[import-untyped]
+ 
+-    @triton.jit(do_not_specialize=["ROWS", "PADDED", "STRIDE"])  # type: ignore[untyped-decorator]
++    @triton.jit(do_not_specialize=["ROWS", "PADDED", "STRIDE", "NOFF"])  # type: ignore[untyped-decorator]
+     def gather_block_table_kernel(  # type: ignore[no-untyped-def]
+         dst,
+         src,
+@@ -147,6 +147,7 @@ def _kernel() -> Any:
+         ROWS,
+         PADDED,
+         STRIDE,
++        NOFF,
+         IDX_STEP: tl.constexpr,
+         BLOCK: tl.constexpr,
+         WIDTH: tl.constexpr,
+@@ -160,7 +161,7 @@ def _kernel() -> Any:
+             b = tl.minimum(pid * H + r, NROWS - 1)
+             if b < ROWS:
+                 req = tl.load(idx + IDX_STEP * b)
+-                n = tl.load(nblocks + req)
++                n = tl.load(nblocks + NOFF + req)
+                 for start in range(0, WIDTH, BLOCK):
+                     offs = start + lanes
+                     new = tl.load(src + req * STRIDE + offs)
+@@ -204,15 +205,20 @@ def launch(
+         _fell_back(REFUSED_BEFORE)
+         raise Refused(REFUSED_BEFORE, "这个形态的 kernel 被编译链拒收过，不再试")
+     step = 2 if idx_mapping.dtype == torch.int64 else 1
++    # 块数表按组排成 `[组数, max_num_reqs]`：第 g 组那一行的起址是 g · max_num_reqs · 4 字节，多组（混合模型的注意力组与状态组）时不一定
++    # 在 64 B 上（指针实参要 64 B 对齐）。所以发「从存储起点起」的视图（起址对齐），这一行的偏移由 NOFF 带进去
++    noff = int(num_blocks.storage_offset())
++    base = num_blocks.as_strided((noff + int(num_blocks.shape[0]),), (1,), 0)
+     try:
+         _kernel()[(PROGRAMS,)](
+             dst,
+             src,
+             idx_mapping.view(torch.int32),
+-            num_blocks,
++            base,
+             int(num_reqs),
+             int(num_reqs_padded),
+             width,
++            noff,
+             IDX_STEP=step,
+             BLOCK=block_for(width),
+             WIDTH=width,

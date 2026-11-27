@@ -1,0 +1,250 @@
+{
+ "artifacts": "/Users/tremblewang/Code/work/vllm/dopekern/target/dopekern/artifacts",
+ "seed": 0,
+ "gates": [
+  "mutate"
+ ],
+ "cases": [],
+ "mutate": [
+  {
+   "family": "gdn",
+   "mutants": [
+    {
+     "name": "slot-clamp-open",
+     "boundary": true,
+     "why": "槽号夹到 nslot 而不是 nslot − 1：出界的槽号（t3_clamp_shared 的 9）读写到状态缓冲之外",
+     "kernels": [
+      "gdn_rec_dec_hv4_hk1"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "elf",
+      "audit"
+     ],
+     "detail": "FAIL gdn/gdn_rec_dec_hv4_hk1 t3_clamp_shared ref=FAIL elf=FAIL audit=FAIL guard=ok  ref：cvx run 报错：error: 芯粒 0 核 0：@gdn_rec_dec_hv4_hk1：`calvx.for`：`calvx.if`：`calvx.for`：`calvx.vec.load`：访问 [0x1300c0c00, 0x1300c0c04) 不在任何段里；elf：HAZARD：0xa212d10 dm0.g0.f0 Dm0Normal：DDR 0x1300c0c00 起 16384 字节不在任何段里；elf：参考执行器没出终值，ELF 层的终值没得比",
+     "entered": [
+      "gdn_rec_dec_hv4_hk1"
+     ]
+    },
+    {
+     "name": "slot-valid-from-2",
+     "boundary": true,
+     "why": "有效槽从 2 起算：槽 1（最小的有效槽）被当成空，输出成了 0、状态没更新",
+     "kernels": [
+      "gdn_rec_dec_hv4_hk1"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_rec_dec_hv4_hk1 t1_slot1 ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 263168，224448 字节不同；ref：out 与参照不同（exact）：首个字节偏移 0，1022 字节不同；FAIL gdn/gdn_rec_dec_hv4_hk1 t5_nulls ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 263168，245633 字节不同；ref：out 与参照不同（exact）：首个字节偏移 2048，1023 字节不同",
+     "entered": [
+      "gdn_rec_dec_hv4_hk1"
+     ]
+    },
+    {
+     "name": "gates-swapped",
+     "boundary": false,
+     "why": "β 与 e^g 挑反了",
+     "kernels": [
+      "gdn_rec_dec_hv4_hk1",
+      "gdn_rec_dec_hv8_hk2",
+      "gdn_rec_dec_hv64_hk16"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_rec_dec_hv4_hk1 t1_slot1 ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 263168，236983 字节不同；ref：out 与参照不同（exact）：首个字节偏移 0，908 字节不同；FAIL gdn/gdn_rec_dec_hv4_hk1 t5_nulls ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 263168，738168 字节不同；ref：out 与参照不同（exact）：首个字节偏移 0，2657 字节不同",
+     "entered": [
+      "gdn_rec_dec_hv4_hk1",
+      "gdn_rec_dec_hv8_hk2",
+      "gdn_rec_dec_hv64_hk16"
+     ]
+    },
+    {
+     "name": "no-decay",
+     "boundary": false,
+     "why": "状态不乘 e^g（漏了衰减）",
+     "kernels": [
+      "gdn_rec_dec_hv8_hk2"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_rec_dec_hv8_hk2 t1_slot1 ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 525312，457465 字节不同；ref：out 与参照不同（exact）：首个字节偏移 0，1498 字节不同；FAIL gdn/gdn_rec_dec_hv8_hk2 t5_nulls ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 525312，1443221 字节不同；ref：out 与参照不同（exact）：首个字节偏移 0，5046 字节不同",
+     "entered": [
+      "gdn_rec_dec_hv8_hk2"
+     ]
+    },
+    {
+     "name": "conv-no-bf16-product",
+     "boundary": false,
+     "why": "卷积的积不舍成 bf16（Triton 里 bf16 × bf16 的积是 bf16）",
+     "kernels": [
+      "gdn_conv_dec_c768"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_conv_dec_c768 t1_slot1 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 0，263 字节不同；FAIL gdn/gdn_conv_dec_c768 t5_nulls ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 0，781 字节不同",
+     "entered": [
+      "gdn_conv_dec_c768"
+     ]
+    },
+    {
+     "name": "conv-state-not-shifted",
+     "boundary": true,
+     "why": "状态没左移（写回 s0、s1、s2）：同一个槽的第二个 token（t3_clamp_shared）用的窗口错了，状态终值也错",
+     "kernels": [
+      "gdn_conv_dec_c1536"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_conv_dec_c1536 t1_slot1 ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 9728，8242 字节不同；FAIL gdn/gdn_conv_dec_c1536 t5_nulls ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 9728，24765 字节不同",
+     "entered": [
+      "gdn_conv_dec_c1536"
+     ]
+    },
+    {
+     "name": "gnorm-no-rsqrt",
+     "boundary": false,
+     "why": "漏了乘 rsqrt（没归一化）",
+     "kernels": [
+      "gdn_gnorm_hv4"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_gnorm_hv4 t1 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 0，545 字节不同；FAIL gdn/gdn_gnorm_hv4 t2_small ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 0，2048 字节不同",
+     "entered": [
+      "gdn_gnorm_hv4"
+     ]
+    },
+    {
+     "name": "gnorm-last-row",
+     "boundary": true,
+     "why": "每组少写最后一个头：out 没写满（审计）、那几个头留着 NaN（参照）",
+     "kernels": [
+      "gdn_gnorm_hv8"
+     ],
+     "status": "killed",
+     "by": [
+      "ref",
+      "audit"
+     ],
+     "detail": "FAIL gdn/gdn_gnorm_hv8 t1 ref=FAIL elf=ok audit=FAIL guard=ok  ref：out 与参照不同（exact）：首个字节偏移 1792，255 字节不同；audit：ELF 层：out 没写满（写了 1792 / 2048 字节）；FAIL gdn/gdn_gnorm_hv8 t2_small ref=FAIL elf=ok audit=FAIL guard=ok  ref：out 与参照不同（exact）：首个字节偏移 1792，510 字节不同；audit：ELF 层：out 没写满（写了 3584 / 4096 字节）",
+     "entered": [
+      "gdn_gnorm_hv8"
+     ]
+    },
+    {
+     "name": "gate-no-bf16-sigmoid",
+     "boundary": false,
+     "why": "sigmoid 的结果不舍成 bf16（torch 的 sigmoid 在 bf16 上做）",
+     "kernels": [
+      "gdn_attn_gate_h2"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_attn_gate_h2 t1 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 16，119 字节不同；FAIL gdn/gdn_attn_gate_h2 t3 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 6，389 字节不同",
+     "entered": [
+      "gdn_attn_gate_h2"
+     ]
+    },
+    {
+     "name": "gate-head-stride",
+     "boundary": true,
+     "why": "门的头距当成 AD（没跳过下一个头的 q）：第 1 个头起读到 q 那一段（NaN 填充）",
+     "kernels": [
+      "gdn_attn_gate_h4"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_attn_gate_h4 t1 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 512，1215 字节不同；FAIL gdn/gdn_attn_gate_h4 t3 ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 512，3592 字节不同",
+     "entered": [
+      "gdn_attn_gate_h4"
+     ]
+    },
+    {
+     "name": "pf-ignore-init",
+     "boundary": true,
+     "why": "不看 has_initial_state：新序列（init = 0）也读了槽里的旧状态",
+     "kernels": [
+      "gdn_rec_pf_hv4_hk1"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_rec_pf_hv4_hk1 s1_fresh ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 263168，187742 字节不同；ref：out 与参照不同（exact）：首个字节偏移 0，3746 字节不同；FAIL gdn/gdn_rec_pf_hv4_hk1 s3_mixed ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 789504，220527 字节不同；ref：out 与参照不同（exact）：首个字节偏移 3072，3041 字节不同",
+     "entered": [
+      "gdn_rec_pf_hv4_hk1"
+     ]
+    },
+    {
+     "name": "pf-last-token",
+     "boundary": true,
+     "why": "每条序列少推最后一个 token：末 token 的输出没写、状态少更新一步",
+     "kernels": [
+      "gdn_rec_pf_hv8_hk2"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_rec_pf_hv8_hk2 s1_fresh ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 525312，465160 字节不同；ref：out 与参照不同（exact）：首个字节偏移 8192，2038 字节不同；FAIL gdn/gdn_rec_pf_hv8_hk2 s3_mixed ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 1050624，938051 字节不同；ref：out 与参照不同（exact）：首个字节偏移 4096，4090 字节不同",
+     "entered": [
+      "gdn_rec_pf_hv8_hk2"
+     ]
+    },
+    {
+     "name": "conv-pf-no-shift",
+     "boundary": false,
+     "why": "预填里窗口不左移：第 2 个 token 起用的窗口错了",
+     "kernels": [
+      "gdn_conv_pf_c768"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_conv_pf_c768 s1_fresh ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 5120，4597 字节不同；ref：out 与参照不同（exact）：首个字节偏移 1536，6474 字节不同；FAIL gdn/gdn_conv_pf_c768 s3_mixed ref=FAIL elf=ok audit=ok guard=ok  ref：state 与参照不同（exact）：首个字节偏移 10240，8683 字节不同；ref：out 与参照不同（exact）：首个字节偏移 1536，6530 字节不同",
+     "entered": [
+      "gdn_conv_pf_c768"
+     ]
+    },
+    {
+     "name": "conv-pf-ignore-init",
+     "boundary": true,
+     "why": "不看 has_initial_state：新序列也读了槽里的旧窗口",
+     "kernels": [
+      "gdn_conv_pf_c1536"
+     ],
+     "status": "killed",
+     "by": [
+      "ref"
+     ],
+     "detail": "FAIL gdn/gdn_conv_pf_c1536 s1_fresh ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 0，7254 字节不同；FAIL gdn/gdn_conv_pf_c1536 s3_mixed ref=FAIL elf=ok audit=ok guard=ok  ref：out 与参照不同（exact）：首个字节偏移 6144，7173 字节不同",
+     "entered": [
+      "gdn_conv_pf_c1536"
+     ]
+    }
+   ],
+   "control": {
+    "ok": true,
+    "failures": []
+   }
+  }
+ ]
+}

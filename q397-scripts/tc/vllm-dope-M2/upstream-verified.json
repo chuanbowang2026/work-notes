@@ -1,0 +1,20 @@
+{
+  "_说明": "最后一次在上游哪个提交上验证过。升级流程：改这里 + 改 pyproject 的钉版本 + 改 vllm_dope.SUPPORTED_VLLM + 跑全套 + 更新 README 里写的依赖版本。做法照同类项目的锁 commit 文件。",
+  "vllm": {
+    "version": "0.32.0",
+    "commit": "5df63a7203cdb9328d824a27b682e77c7b9928be",
+    "verified_at": "2026-10-29",
+    "_note": "commit 是上游标签 v0.32.0 指向的提交（git ls-remote https://github.com/vllm-project/vllm.git refs/tags/v0.32.0 能复核）。verified_at 是在装着 vllm==0.32.0 的 Linux 环境里跑完整套测试的日期"
+  },
+  "torch": {
+    "version": "2.13.0"
+  },
+  "triton": {
+    "version": "3.7.1",
+    "_note": "torch 2.13.0 配套的 Triton；pyproject 不钉它（vllm-dope 自己不 import triton，逐算子路线的 Triton 后端是另一个包）。记在这里是为了让验证环境里装的版本有处可对"
+  },
+  "transformers": {
+    "version": "5.19.0",
+    "_note": "数值对拍的环境基线，也是装了 vLLM 的验证环境里的版本。pyproject 不钉它（由 vllm 的依赖带进来）"
+  }
+}

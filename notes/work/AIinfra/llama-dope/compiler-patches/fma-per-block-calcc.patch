@@ -1,0 +1,58 @@
+From 80a5cdc7997c7730bf5518fb75dc4843e9d0c9dd Mon Sep 17 00:00:00 2001
+From: chuanbo wang <tremble@dopamine.ai>
+Date: Mon, 9 Nov 2026 19:16:10 +0800
+Subject: [PATCH] =?UTF-8?q?feat:=20bf16=20fma=20=E6=94=B6=E6=AF=8F?=
+ =?UTF-8?q?=E4=B8=AA=2016x16=20=E5=9D=97=E5=90=84=E8=87=AA=E7=9A=84?=
+ =?UTF-8?q?=E8=A1=8C=E6=A0=87=E9=87=8F=EF=BC=88=E5=8F=8D=E9=87=8F=E5=8C=96?=
+ =?UTF-8?q?=E6=AF=8F=2032=20=E4=B8=AA=20K=20=E4=B8=80=E7=BB=84=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Feature: llama-dope 低比特权重
+---
+ src/tile/generic.rs | 25 ++++++++++++++++++-------
+ 1 file changed, 18 insertions(+), 7 deletions(-)
+
+diff --git a/src/tile/generic.rs b/src/tile/generic.rs
+index 5b0e4c5..ff56e13 100644
+--- a/src/tile/generic.rs
++++ b/src/tile/generic.rs
+@@ -663,16 +663,27 @@ impl<'a> Lower<'_, 'a> {
+             return refuse(self, format!("a 要是秩 ≥ 3、末两维 16 × 16 的整块 [r, …, 16 行, 16 列]，这里形状是 {shape:?}"));
+         }
+         let keep = [0, i64::try_from(rank - 2).unwrap_or(0)];
++        // 另一形：保留除末维外的所有维（[r, …, 16]）——每个 16 × 16 块各有自己的 16 个行标量（如 Q4_K、Q8_0 每 32 个 K 一组时，
++        // 一个 64-K 块的 4 个 16-K 子块分属两组）
++        let every: Vec<i64> = (0..).take(rank - 1).collect();
+         let (Val::Tensor { v: scale, projected: Some(scale_dims), .. }, Val::Tensor { v: zero, projected: Some(zero_dims), .. }) = (&args[1], &args[2]) else {
+             return refuse(self, "b、c 要都是 a 的行投影：这里至少有一个是整块、标量或别的写法".into());
+         };
+-        if scale_dims[..] != keep || zero_dims[..] != keep {
+-            return refuse(self, format!("b、c 的 indexing map 要只保留第 0 维与第 {} 维（每个 16 × 16 块的行），这里保留 {scale_dims:?}、{zero_dims:?}", rank - 2));
+-        }
+-        // 行 tile 的形状：按行 [r, 16]，折成 [r, 1, …, 16, 1]
+-        let (low, mut row) = (alloc::vec![shape[0], 16], alloc::vec![1; rank]);
+-        row[0] = shape[0];
+-        row[rank - 2] = 16;
++        let per_block = scale_dims[..] == every[..] && zero_dims[..] == every[..];
++        if !per_block && (scale_dims[..] != keep || zero_dims[..] != keep) {
++            return refuse(self, format!("b、c 的 indexing map 要只保留第 0 维与第 {} 维（每个 16 × 16 块的行），或保留除末维外的所有维（每块各自的行），这里保留 {scale_dims:?}、{zero_dims:?}", rank - 2));
++        }
++        // 行 tile 的形状：按行 [r, 16]，折成 [r, 1, …, 16, 1]；每块各自的行：[r, …, 16]，折成 [r, …, 16, 1]
++        let (low, row) = if per_block {
++            let mut row = shape[..rank - 1].to_vec();
++            row.push(1);
++            (shape[..rank - 1].to_vec(), row)
++        } else {
++            let mut row = alloc::vec![1; rank];
++            row[0] = shape[0];
++            row[rank - 2] = 16;
++            (alloc::vec![shape[0], 16], row)
++        };
+         for row_tile in [*scale, *zero] {
+             let Ok(calvxus::Ty::VCache(_, have)) = calvxus::Ty::try_from(&self.body[row_tile].ty) else { return self.bail(o, "投影输入的 tile 类型读不出（calcc 自己的缺陷）") };
+             if have != low {
+-- 
+2.56.0
+

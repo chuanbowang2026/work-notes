@@ -1,0 +1,97 @@
+diff --git a/tests/test_standins_cases.py b/tests/test_standins_cases.py
+index b68d0d3..119d13b 100644
+--- a/tests/test_standins_cases.py
++++ b/tests/test_standins_cases.py
+@@ -72,10 +72,10 @@ def test_the_coverage_guard_has_teeth() -> None:
+     assert contradictions(synthetic([], {"made_up": "原因"}))
+ 
+ 
+-def test_there_are_twenty_two_standins_with_distinct_names() -> None:
+-    """基础路径九个，n-gram 投机解码八个，DFlash 起草器一个（准备起草的输入），取词前改 logits 的处理器四个。"""
++def test_there_are_twenty_five_standins_with_distinct_names() -> None:
++    """基础路径九个，n-gram 投机解码八个，DFlash 起草器一个（准备起草的输入），取词前改 logits 的处理器四个，M-RoPE 位置准备一个，混合模型步后记接受数两个。"""
+     names = [standin.name for standin in STANDINS]
+-    assert len(names) == len(set(names)) == 22
++    assert len(names) == len(set(names)) == 25
+ 
+ 
+ @pytest.mark.parametrize("standin", STANDINS, ids=lambda standin: standin.name)
+diff --git a/tests/test_worker_device.py b/tests/test_worker_device.py
+index 02c510f..99c6538 100644
+--- a/tests/test_worker_device.py
++++ b/tests/test_worker_device.py
+@@ -466,7 +466,7 @@ def test_the_ledger_standin_state_is_the_retired_flag_of_every_registry_entry(ba
+     )["standin"]
+     assert ledger["替身状态"] == {row["name"]: {"retired": row["retired"]} for row in registry}
+     # 18 个之上是取词之前改 logits 的四个（偏置、惩罚、计数、坏词）：登记表加减替身是有意的动作，数变了要改这里
+-    assert len(ledger["替身状态"]) == 22
++    assert len(ledger["替身状态"]) == 25
+     # 撤了的四个（块表聚集、槽位映射、位置与序列长度、采到几个与拒了几个）：撤除是有意的动作，名单变了要改这里
+     retired = {name for name, entry in ledger["替身状态"].items() if entry["retired"]}
+     assert retired == {
+diff --git a/vllm_dope/standins/__init__.py b/vllm_dope/standins/__init__.py
+index 42a3b1a..af9a896 100644
+--- a/vllm_dope/standins/__init__.py
++++ b/vllm_dope/standins/__init__.py
+@@ -38,6 +38,8 @@ from vllm_dope.standins.input_batch import (
+ )
+ from vllm_dope.standins.logits_procs import BAD_WORDS, BINCOUNT, LOGIT_BIAS, PENALTIES
+ from vllm_dope.standins.ngram import NGRAM_FINALIZE, NGRAM_SCAN
++from vllm_dope.standins.mamba_hybrid import FILL_NUM_ACCEPTED, SCATTER_NUM_ACCEPTED
++from vllm_dope.standins.rope import PREPARE_ROPE_POSITIONS
+ from vllm_dope.standins.rejection import (
+     COMPUTE_LOCAL_LOGITS_STATS,
+     GATHER_DRAFT_SAMPLED,
+@@ -51,6 +53,8 @@ from vllm_dope.standins.rejection import (
+ __all__ = [
+     "BASE_STANDINS",
+     "DRAFTER_STANDINS",
++    "HYBRID_STANDINS",
++    "MROPE_STANDINS",
+     "PROCESSOR_STANDINS",
+     "SPECULATIVE_STANDINS",
+     "STANDINS",
+@@ -101,8 +105,16 @@ DRAFTER_STANDINS: tuple[Standin, ...] = (PREPARE_DFLASH_INPUTS,)
+ #: 与惩罚在加请求时数提示词与已有输出的那一个。次序同处理器的次序（偏置 → 惩罚 → 坏词），计数排在惩罚后面。
+ PROCESSOR_STANDINS: tuple[Standin, ...] = (LOGIT_BIAS, PENALTIES, BINCOUNT, BAD_WORDS)
+ 
++#: 用 M-RoPE 的模型（Qwen3.5、Qwen3-VL 一类，只跑文本时也是）每步才发射的一个：准备多维位置（原内核的位置指针是 i64，calcc 不收）。
++MROPE_STANDINS: tuple[Standin, ...] = (PREPARE_ROPE_POSITIONS,)
++
++#: 混合模型（含 GDN / Mamba 层）每步采样之后发射的两个：记每个请求这一步接受了几个 token（原内核拿 i64 下标表上读来的值进 `if`）。
++HYBRID_STANDINS: tuple[Standin, ...] = (SCATTER_NUM_ACCEPTED, FILL_NUM_ACCEPTED)
++
+ #: 全部替身。
+-STANDINS: tuple[Standin, ...] = BASE_STANDINS + SPECULATIVE_STANDINS + DRAFTER_STANDINS + PROCESSOR_STANDINS
++STANDINS: tuple[Standin, ...] = (
++    BASE_STANDINS + SPECULATIVE_STANDINS + DRAFTER_STANDINS + PROCESSOR_STANDINS + MROPE_STANDINS + HYBRID_STANDINS
++)
+ 
+ 
+ def register_all(
+diff --git a/vllm_dope/standins/standins.toml b/vllm_dope/standins/standins.toml
+index d97dd7d..283eccd 100644
+--- a/vllm_dope/standins/standins.toml
++++ b/vllm_dope/standins/standins.toml
+@@ -140,3 +140,21 @@ name = "bad_words"
+ kernel = "vllm.v1.worker.gpu.sample.bad_words._bad_words_kernel"
+ retired = false
+ evidence = ""
++
++[[standin]]
++name = "prepare_rope_positions"
++kernel = "vllm.v1.worker.gpu.mm.rope._prepare_rope_positions_kernel"
++retired = false
++evidence = ""
++
++[[standin]]
++name = "scatter_num_accepted"
++kernel = "vllm.v1.worker.gpu.model_states.mamba_hybrid._scatter_num_accepted_kernel"
++retired = false
++evidence = ""
++
++[[standin]]
++name = "fill_num_accepted"
++kernel = "vllm.v1.worker.gpu.model_states.mamba_hybrid._fill_num_accepted_kernel"
++retired = false
++evidence = ""
